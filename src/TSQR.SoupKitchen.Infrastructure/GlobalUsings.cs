@@ -1,0 +1,9 @@
+global using System.Data;
+global using Dapper;
+global using Npgsql;
+global using TSQR.SoupKitchen.Domain;
+global using TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
+global using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
+global using TSQR.SoupKitchen.Domain.Aggregates.GuestAggregate;
+global using TSQR.SoupKitchen.Domain.Aggregates.MealAggregate;
+global using TSQR.SoupKitchen.Domain.Aggregates.VolunteerAggregate;
