@@ -5,14 +5,15 @@ public record CreateEventCommand(
     string Description,
     DateTime EventDate,
     string Location,
-    int? MaxGuests);
+    int? MaxGuests,
+    int CommunityId);
 
 public sealed class CreateEventCommandHandler(
     IRepository<Event, EventId> eventRepository) : IInteractor<CreateEventCommand, Result<EventId>>
 {
     public async Task<Result<EventId>> ExecuteAsync(CreateEventCommand request, CancellationToken ct = default)
     {
-        var @event = new Event(request.Name, request.Description, request.EventDate, request.Location, request.MaxGuests);
+        var @event = new Event(request.Name, request.Description, request.EventDate, request.Location, request.MaxGuests, request.CommunityId);
         await eventRepository.AddAsync(@event, ct);
         await eventRepository.UnitOfWork.SaveChangesAsync(ct);
         return @event.Id;

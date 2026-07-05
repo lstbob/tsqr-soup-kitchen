@@ -15,3 +15,4 @@
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Infrastructure/obj/Debug/net10.0/refint/TSQR.SoupKitchen.Infrastructure.dll
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Infrastructure/obj/Debug/net10.0/TSQR.SoupKitchen.Infrastructure.pdb
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Infrastructure/obj/Debug/net10.0/ref/TSQR.SoupKitchen.Infrastructure.dll
+/mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Infrastructure/obj/Debug/net10.0/TSQR.SoupKitchen.Infrastructure.sourcelink.json

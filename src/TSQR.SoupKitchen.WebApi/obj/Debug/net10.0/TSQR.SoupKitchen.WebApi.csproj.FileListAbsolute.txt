@@ -48,3 +48,4 @@
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.WebApi/obj/Debug/net10.0/TSQR.SoupKitchen.WebApi.pdb
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.WebApi/obj/Debug/net10.0/TSQR.SoupKitchen.WebApi.genruntimeconfig.cache
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.WebApi/obj/Debug/net10.0/ref/TSQR.SoupKitchen.WebApi.dll
+/mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.WebApi/obj/Debug/net10.0/TSQR.SoupKitchen.WebApi.sourcelink.json

@@ -36,7 +36,7 @@ public sealed class MealsCommandController(
     public async Task<IActionResult> Create([FromBody] CreateMealRequest request)
     {
         var result = await createMeal.ExecuteAsync(
-            new CreateMealCommand(request.EventId, request.Name, request.Description, request.Category, request.QuantityNeeded, request.QuantityPrepared));
+            new CreateMealCommand(request.EventId, request.Name, request.Description, request.Category, request.QuantityNeeded, request.QuantityPrepared, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to create meal"));
         return Ok(new { id = ((MealId)result.Value!).Value });

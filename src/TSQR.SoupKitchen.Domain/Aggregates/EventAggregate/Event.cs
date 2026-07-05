@@ -8,6 +8,7 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
     public string Location { get; private set; }
     public EventStatus Status { get; private set; }
     public int? MaxGuests { get; private set; }
+    public int CommunityId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
     private Event() : base(default!) { }
@@ -17,7 +18,8 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         string description,
         DateTime eventDate,
         string location,
-        int? maxGuests) : base(new EventId(0))
+        int? maxGuests,
+        int communityId) : base(new EventId(0))
     {
         Name = name;
         Description = description;
@@ -25,10 +27,11 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         Location = location;
         Status = EventStatus.Planned;
         MaxGuests = maxGuests;
+        CommunityId = communityId;
         CreatedAt = DateTime.UtcNow;
     }
 
-    public void UpdateDetails(string name, string description, DateTime eventDate, string location, EventStatus status, int? maxGuests)
+    public void UpdateDetails(string name, string description, DateTime eventDate, string location, EventStatus status, int? maxGuests, int communityId)
     {
         Name = name;
         Description = description;
@@ -36,6 +39,7 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         Location = location;
         Status = status;
         MaxGuests = maxGuests;
+        CommunityId = communityId;
     }
 
     public void Cancel()

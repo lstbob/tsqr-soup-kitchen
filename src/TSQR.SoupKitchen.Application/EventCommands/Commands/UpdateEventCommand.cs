@@ -9,7 +9,8 @@ public record UpdateEventCommand(
     DateTime EventDate,
     string Location,
     int Status,
-    int? MaxGuests);
+    int? MaxGuests,
+    int CommunityId);
 
 public sealed class UpdateEventCommandHandler(
     IRepository<Event, EventId> eventRepository) : IInteractor<UpdateEventCommand, Result>
@@ -26,7 +27,8 @@ public sealed class UpdateEventCommandHandler(
             request.EventDate,
             request.Location,
             (EventStatus)request.Status,
-            request.MaxGuests);
+            request.MaxGuests,
+            request.CommunityId);
 
         eventRepository.Update(@event);
         await eventRepository.UnitOfWork.SaveChangesAsync(ct);

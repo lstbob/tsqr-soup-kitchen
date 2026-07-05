@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TSQR.SoupKitchen.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c17b6399f2be62f07cac2f9bcf8a2a837333119c")]
 [assembly: System.Reflection.AssemblyProductAttribute("TSQR.SoupKitchen.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TSQR.SoupKitchen.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

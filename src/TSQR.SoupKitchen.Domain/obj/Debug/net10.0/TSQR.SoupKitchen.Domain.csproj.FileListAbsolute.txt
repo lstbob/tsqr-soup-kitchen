@@ -10,3 +10,4 @@
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Domain/obj/Debug/net10.0/refint/TSQR.SoupKitchen.Domain.dll
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Domain/obj/Debug/net10.0/TSQR.SoupKitchen.Domain.pdb
 /mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Domain/obj/Debug/net10.0/ref/TSQR.SoupKitchen.Domain.dll
+/mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Domain/obj/Debug/net10.0/TSQR.SoupKitchen.Domain.sourcelink.json

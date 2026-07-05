@@ -5,7 +5,8 @@ public record CreateDonationCommand(
     string DonorName,
     string Item,
     int Quantity,
-    string? Notes);
+    string? Notes,
+    int CommunityId);
 
 public sealed class CreateDonationCommandHandler(
     IRepository<Donation, DonationId> donationRepository) : IInteractor<CreateDonationCommand, Result<DonationId>>
@@ -17,7 +18,8 @@ public sealed class CreateDonationCommandHandler(
             request.DonorName,
             request.Item,
             request.Quantity,
-            request.Notes);
+            request.Notes,
+            request.CommunityId);
         await donationRepository.AddAsync(donation, ct);
         await donationRepository.UnitOfWork.SaveChangesAsync(ct);
         return donation.Id;

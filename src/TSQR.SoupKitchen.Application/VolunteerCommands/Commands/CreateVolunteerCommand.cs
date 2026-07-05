@@ -5,7 +5,8 @@ public record CreateVolunteerCommand(
     int MemberId,
     int Role,
     decimal? HoursScheduled,
-    string? Notes);
+    string? Notes,
+    int CommunityId);
 
 public sealed class CreateVolunteerCommandHandler(
     IRepository<Volunteer, VolunteerId> volunteerRepository) : IInteractor<CreateVolunteerCommand, Result<VolunteerId>>
@@ -17,7 +18,8 @@ public sealed class CreateVolunteerCommandHandler(
             request.MemberId,
             (VolunteerRole)request.Role,
             request.HoursScheduled,
-            request.Notes);
+            request.Notes,
+            request.CommunityId);
         await volunteerRepository.AddAsync(volunteer, ct);
         await volunteerRepository.UnitOfWork.SaveChangesAsync(ct);
         return volunteer.Id;

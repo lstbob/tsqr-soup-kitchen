@@ -5,8 +5,8 @@ namespace TSQR.SoupKitchen.Infrastructure.Dapper.Mappings;
 public sealed class GuestMapping : ISqlEntityMapping<Guest>
 {
     public string TableName => "Guests";
-    public string InsertSql => "INSERT INTO Guests (EventId, Name, ContactInfo, GuestCount, Status, RegisteredAt) VALUES (@EventId, @Name, @ContactInfo, @GuestCount, @Status, @RegisteredAt) RETURNING Id";
-    public string UpdateSql => "UPDATE Guests SET Name = @Name, ContactInfo = @ContactInfo, GuestCount = @GuestCount, Status = @Status WHERE Id = @Id";
+    public string InsertSql => "INSERT INTO Guests (EventId, Name, ContactInfo, GuestCount, Status, RegisteredAt, CommunityId) VALUES (@EventId, @Name, @ContactInfo, @GuestCount, @Status, @RegisteredAt, @CommunityId) RETURNING Id";
+    public string UpdateSql => "UPDATE Guests SET Name = @Name, ContactInfo = @ContactInfo, GuestCount = @GuestCount, Status = @Status, CommunityId = @CommunityId WHERE Id = @Id";
     public string DeleteSql => "DELETE FROM Guests WHERE Id = @Id";
 
     public async Task<Guest?> GetByIdAsync(ISqlConnection db, int id)
@@ -22,7 +22,8 @@ public sealed class GuestMapping : ISqlEntityMapping<Guest>
         entity.ContactInfo,
         entity.GuestCount,
         Status = (int)entity.Status,
-        entity.RegisteredAt
+        entity.RegisteredAt,
+        entity.CommunityId
     };
 
     public object ToUpdateParameters(Guest entity) => new
@@ -31,6 +32,7 @@ public sealed class GuestMapping : ISqlEntityMapping<Guest>
         entity.Name,
         entity.ContactInfo,
         entity.GuestCount,
-        Status = (int)entity.Status
+        Status = (int)entity.Status,
+        entity.CommunityId
     };
 }

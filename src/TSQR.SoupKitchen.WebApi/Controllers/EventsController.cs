@@ -45,7 +45,7 @@ public sealed class EventsCommandController(
     public async Task<IActionResult> Create([FromBody] CreateEventRequest request)
     {
         var result = await createEvent.ExecuteAsync(
-            new CreateEventCommand(request.Name, request.Description, request.EventDate, request.Location, request.MaxGuests));
+            new CreateEventCommand(request.Name, request.Description, request.EventDate, request.Location, request.MaxGuests, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to create event"));
         return Ok(new { id = ((EventId)result.Value!).Value });
@@ -55,7 +55,7 @@ public sealed class EventsCommandController(
     public async Task<IActionResult> Update([FromBody] UpdateEventRequest request)
     {
         var result = await updateEvent.ExecuteAsync(
-            new UpdateEventCommand(request.Id, request.Name, request.Description, request.EventDate, request.Location, request.Status, request.MaxGuests));
+            new UpdateEventCommand(request.Id, request.Name, request.Description, request.EventDate, request.Location, request.Status, request.MaxGuests, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("UpdateFailed", result.Error?.Message ?? "Failed to update event"));
         return Ok();

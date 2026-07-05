@@ -35,7 +35,7 @@ public sealed class DonationsCommandController(
     public async Task<IActionResult> Create([FromBody] CreateDonationRequest request)
     {
         var result = await createDonation.ExecuteAsync(
-            new CreateDonationCommand(request.EventId, request.DonorName, request.Item, request.Quantity, request.Notes));
+            new CreateDonationCommand(request.EventId, request.DonorName, request.Item, request.Quantity, request.Notes, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to record donation"));
         return Ok(new { id = ((DonationId)result.Value!).Value });

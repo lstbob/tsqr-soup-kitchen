@@ -8,10 +8,11 @@ public sealed class Donation : Entity<DonationId>, IAggregateRoot
     public int Quantity { get; private set; }
     public DateTime DonationDate { get; private set; }
     public string? Notes { get; private set; }
+    public int CommunityId { get; private set; }
 
     private Donation() : base(default!) { }
 
-    public Donation(int eventId, string donorName, string item, int quantity, string? notes)
+    public Donation(int eventId, string donorName, string item, int quantity, string? notes, int communityId)
         : base(new DonationId(0))
     {
         EventId = eventId;
@@ -20,5 +21,6 @@ public sealed class Donation : Entity<DonationId>, IAggregateRoot
         Quantity = quantity;
         DonationDate = DateTime.UtcNow;
         Notes = notes;
+        CommunityId = communityId;
     }
 }
