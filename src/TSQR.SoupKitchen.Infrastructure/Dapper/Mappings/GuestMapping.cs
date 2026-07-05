@@ -1,0 +1,36 @@
+using Dapper;
+
+namespace TSQR.SoupKitchen.Infrastructure.Dapper.Mappings;
+
+public sealed class GuestMapping : ISqlEntityMapping<Guest>
+{
+    public string TableName => "Guests";
+    public string InsertSql => "INSERT INTO Guests (EventId, Name, ContactInfo, GuestCount, Status, RegisteredAt) VALUES (@EventId, @Name, @ContactInfo, @GuestCount, @Status, @RegisteredAt) RETURNING Id";
+    public string UpdateSql => "UPDATE Guests SET Name = @Name, ContactInfo = @ContactInfo, GuestCount = @GuestCount, Status = @Status WHERE Id = @Id";
+    public string DeleteSql => "DELETE FROM Guests WHERE Id = @Id";
+
+    public async Task<Guest?> GetByIdAsync(ISqlConnection db, int id)
+    {
+        var sql = "SELECT * FROM Guests WHERE Id = @Id";
+        return await db.QuerySingleOrDefaultAsync<Guest>(sql, new { Id = id });
+    }
+
+    public object ToInsertParameters(Guest entity) => new
+    {
+        entity.EventId,
+        entity.Name,
+        entity.ContactInfo,
+        entity.GuestCount,
+        Status = (int)entity.Status,
+        entity.RegisteredAt
+    };
+
+    public object ToUpdateParameters(Guest entity) => new
+    {
+        Id = entity.Id.Value,
+        entity.Name,
+        entity.ContactInfo,
+        entity.GuestCount,
+        Status = (int)entity.Status
+    };
+}

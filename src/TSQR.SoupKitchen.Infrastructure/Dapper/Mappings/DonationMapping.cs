@@ -1,0 +1,36 @@
+using Dapper;
+
+namespace TSQR.SoupKitchen.Infrastructure.Dapper.Mappings;
+
+public sealed class DonationMapping : ISqlEntityMapping<Donation>
+{
+    public string TableName => "Donations";
+    public string InsertSql => "INSERT INTO Donations (EventId, DonorName, Item, Quantity, DonationDate, Notes) VALUES (@EventId, @DonorName, @Item, @Quantity, @DonationDate, @Notes) RETURNING Id";
+    public string UpdateSql => "UPDATE Donations SET DonorName = @DonorName, Item = @Item, Quantity = @Quantity, Notes = @Notes WHERE Id = @Id";
+    public string DeleteSql => "DELETE FROM Donations WHERE Id = @Id";
+
+    public async Task<Donation?> GetByIdAsync(ISqlConnection db, int id)
+    {
+        var sql = "SELECT * FROM Donations WHERE Id = @Id";
+        return await db.QuerySingleOrDefaultAsync<Donation>(sql, new { Id = id });
+    }
+
+    public object ToInsertParameters(Donation entity) => new
+    {
+        entity.EventId,
+        entity.DonorName,
+        entity.Item,
+        entity.Quantity,
+        entity.DonationDate,
+        entity.Notes
+    };
+
+    public object ToUpdateParameters(Donation entity) => new
+    {
+        Id = entity.Id.Value,
+        entity.DonorName,
+        entity.Item,
+        entity.Quantity,
+        entity.Notes
+    };
+}

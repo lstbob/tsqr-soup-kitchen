@@ -1,0 +1,13 @@
+namespace TSQR.SoupKitchen.Domain.Aggregates.MealAggregate;
+
+public sealed class MealId(int value) : ValueObject
+{
+    public int Value => value;
+
+    protected override IEnumerable<object> GetEqualityComponents()
+    {
+        yield return value;
+    }
+
+    public override string ToString() => value.ToString();
+}

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "KW7Lcyqzfog=",
+  "success": true,
+  "projectFilePath": "/mnt/data/dev/tsqr-soup-kitchen/src/TSQR.SoupKitchen.Application/TSQR.SoupKitchen.Application.csproj",
+  "expectedPackageFiles": [
+    "/home/lbobc/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/10.0.0/microsoft.extensions.dependencyinjection.abstractions.10.0.0.nupkg.sha512",
+    "/home/lbobc/.nuget/packages/tsqr.common/1.0.0/tsqr.common.1.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}
