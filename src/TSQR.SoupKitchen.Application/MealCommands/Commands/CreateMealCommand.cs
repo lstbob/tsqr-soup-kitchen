@@ -6,7 +6,8 @@ public record CreateMealCommand(
     string Description,
     int Category,
     int QuantityNeeded,
-    int QuantityPrepared);
+    int QuantityPrepared,
+    int CommunityId);
 
 public sealed class CreateMealCommandHandler(
     IRepository<Meal, MealId> mealRepository) : IInteractor<CreateMealCommand, Result<MealId>>
@@ -19,7 +20,8 @@ public sealed class CreateMealCommandHandler(
             request.Description,
             (MealCategory)request.Category,
             request.QuantityNeeded,
-            request.QuantityPrepared);
+            request.QuantityPrepared,
+            request.CommunityId);
         await mealRepository.AddAsync(meal, ct);
         await mealRepository.UnitOfWork.SaveChangesAsync(ct);
         return meal.Id;

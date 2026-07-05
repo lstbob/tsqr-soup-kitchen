@@ -8,10 +8,11 @@ public sealed class Meal : Entity<MealId>, IAggregateRoot
     public MealCategory Category { get; private set; }
     public int QuantityNeeded { get; private set; }
     public int QuantityPrepared { get; private set; }
+    public int CommunityId { get; private set; }
 
     private Meal() : base(default!) { }
 
-    public Meal(int eventId, string name, string description, MealCategory category, int quantityNeeded, int quantityPrepared)
+    public Meal(int eventId, string name, string description, MealCategory category, int quantityNeeded, int quantityPrepared, int communityId)
         : base(new MealId(0))
     {
         EventId = eventId;
@@ -20,6 +21,7 @@ public sealed class Meal : Entity<MealId>, IAggregateRoot
         Category = category;
         QuantityNeeded = quantityNeeded;
         QuantityPrepared = quantityPrepared;
+        CommunityId = communityId;
     }
 
     public void UpdatePreparation(int quantityPrepared)

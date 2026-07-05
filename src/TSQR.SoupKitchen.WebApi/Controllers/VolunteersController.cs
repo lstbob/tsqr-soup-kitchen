@@ -36,7 +36,7 @@ public sealed class VolunteersCommandController(
     public async Task<IActionResult> Create([FromBody] CreateVolunteerRequest request)
     {
         var result = await createVolunteer.ExecuteAsync(
-            new CreateVolunteerCommand(request.EventId, request.MemberId, request.Role, request.HoursScheduled, request.Notes));
+            new CreateVolunteerCommand(request.EventId, request.MemberId, request.Role, request.HoursScheduled, request.Notes, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to register volunteer"));
         return Ok(new { id = ((VolunteerId)result.Value!).Value });

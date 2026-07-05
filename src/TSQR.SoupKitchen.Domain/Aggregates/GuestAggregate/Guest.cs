@@ -8,10 +8,11 @@ public sealed class Guest : Entity<GuestId>, IAggregateRoot
     public int GuestCount { get; private set; }
     public GuestStatus Status { get; private set; }
     public DateTime RegisteredAt { get; private set; }
+    public int CommunityId { get; private set; }
 
     private Guest() : base(default!) { }
 
-    public Guest(int eventId, string name, string? contactInfo, int guestCount)
+    public Guest(int eventId, string name, string? contactInfo, int guestCount, int communityId)
         : base(new GuestId(0))
     {
         EventId = eventId;
@@ -20,6 +21,7 @@ public sealed class Guest : Entity<GuestId>, IAggregateRoot
         GuestCount = guestCount;
         Status = GuestStatus.Pending;
         RegisteredAt = DateTime.UtcNow;
+        CommunityId = communityId;
     }
 
     public void Confirm()

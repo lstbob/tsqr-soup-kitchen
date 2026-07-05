@@ -35,7 +35,7 @@ public sealed class GuestsCommandController(
     public async Task<IActionResult> Create([FromBody] CreateGuestRequest request)
     {
         var result = await createGuest.ExecuteAsync(
-            new CreateGuestCommand(request.EventId, request.Name, request.ContactInfo, request.GuestCount));
+            new CreateGuestCommand(request.EventId, request.Name, request.ContactInfo, request.GuestCount, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to register guest"));
         return Ok(new { id = ((GuestId)result.Value!).Value });

@@ -5,8 +5,8 @@ namespace TSQR.SoupKitchen.Infrastructure.Dapper.Mappings;
 public sealed class MealMapping : ISqlEntityMapping<Meal>
 {
     public string TableName => "Meals";
-    public string InsertSql => "INSERT INTO Meals (EventId, Name, Description, Category, QuantityNeeded, QuantityPrepared) VALUES (@EventId, @Name, @Description, @Category, @QuantityNeeded, @QuantityPrepared) RETURNING Id";
-    public string UpdateSql => "UPDATE Meals SET Name = @Name, Description = @Description, Category = @Category, QuantityNeeded = @QuantityNeeded, QuantityPrepared = @QuantityPrepared WHERE Id = @Id";
+    public string InsertSql => "INSERT INTO Meals (EventId, Name, Description, Category, QuantityNeeded, QuantityPrepared, CommunityId) VALUES (@EventId, @Name, @Description, @Category, @QuantityNeeded, @QuantityPrepared, @CommunityId) RETURNING Id";
+    public string UpdateSql => "UPDATE Meals SET Name = @Name, Description = @Description, Category = @Category, QuantityNeeded = @QuantityNeeded, QuantityPrepared = @QuantityPrepared, CommunityId = @CommunityId WHERE Id = @Id";
     public string DeleteSql => "DELETE FROM Meals WHERE Id = @Id";
 
     public async Task<Meal?> GetByIdAsync(ISqlConnection db, int id)
@@ -22,7 +22,8 @@ public sealed class MealMapping : ISqlEntityMapping<Meal>
         entity.Description,
         Category = (int)entity.Category,
         entity.QuantityNeeded,
-        entity.QuantityPrepared
+        entity.QuantityPrepared,
+        entity.CommunityId
     };
 
     public object ToUpdateParameters(Meal entity) => new
@@ -32,6 +33,7 @@ public sealed class MealMapping : ISqlEntityMapping<Meal>
         entity.Description,
         Category = (int)entity.Category,
         entity.QuantityNeeded,
-        entity.QuantityPrepared
+        entity.QuantityPrepared,
+        entity.CommunityId
     };
 }
