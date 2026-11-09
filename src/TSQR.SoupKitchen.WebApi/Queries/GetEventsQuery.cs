@@ -1,4 +1,5 @@
 using Dapper;
+using TSQR.SoupKitchen.Infrastructure.Dapper;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
 
 namespace TSQR.SoupKitchen.WebApi.Queries;
@@ -7,19 +8,26 @@ public record GetEventsQuery(int? Status, int Page, int PageSize);
 
 public record GetEventByIdQuery(int Id);
 
-public sealed class GetEventsHandler(string connectionString)
+public sealed class GetEventsHandler(ISqlUnitOfWork uow)
     : IInteractor<GetEventsQuery, PagedResult<EventListItem>>
 {
     public async Task<PagedResult<EventListItem>> ExecuteAsync(GetEventsQuery request, CancellationToken ct)
     {
-        using var conn = new Npgsql.NpgsqlConnection(connectionString);
-        await conn.OpenAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
-        var where = request.Status.HasValue ? "WHERE e.Status = @Status" : "";
-        var countSql = $"SELECT COUNT(*) FROM Events e {where}";
-        var totalCount = await conn.ExecuteScalarAsync<int>(countSql, new { request.Status }, commandTimeout: 30);
+        var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
+        var filter = new QueryFilterBuilder()
+            .Add("e.Status = @Status", "Status", request.Status)
+            .Build();
+        filter.Parameters.Add("PageSize", pageSize);
+        filter.Parameters.Add("Offset", offset);
 
-        var offset = (request.Page - 1) * request.PageSize;
+        var connection = uow.Connection;
+
+        var totalCount = await connection.ExecuteScalarAsync<int>(
+            $"SELECT COUNT(*) FROM Events e {filter.Where}",
+            filter.Parameters);
+
         var sql = $@"
             SELECT e.Id, e.Name, e.Description, e.EventDate, e.Location, e.Status,
                    CASE e.Status WHEN 1 THEN 'Planned' WHEN 2 THEN 'Active' WHEN 3 THEN 'Completed' WHEN 4 THEN 'Cancelled' END AS StatusName,
@@ -28,22 +36,21 @@ public sealed class GetEventsHandler(string connectionString)
                    COALESCE((SELECT COUNT(*) FROM Meals m WHERE m.EventId = e.Id), 0) AS TotalMeals,
                    COALESCE((SELECT COUNT(*) FROM Volunteers v WHERE v.EventId = e.Id), 0) AS TotalVolunteers
             FROM Events e
-            {where}
+            {filter.Where}
             ORDER BY e.EventDate DESC
             LIMIT @PageSize OFFSET @Offset";
-        var items = (await conn.QueryAsync<EventListItem>(sql, new { request.Status, PageSize = request.PageSize, Offset = offset }, commandTimeout: 30)).AsList();
+        var items = (await connection.QueryAsync<EventListItem>(sql, filter.Parameters)).AsList();
 
-        return new PagedResult<EventListItem>(items, totalCount, request.Page, request.PageSize);
+        return new PagedResult<EventListItem>(items, totalCount, page, pageSize);
     }
 }
 
-public sealed class GetEventByIdHandler(string connectionString)
+public sealed class GetEventByIdHandler(ISqlUnitOfWork uow)
     : IInteractor<GetEventByIdQuery, EventDetail?>
 {
     public async Task<EventDetail?> ExecuteAsync(GetEventByIdQuery request, CancellationToken ct)
     {
-        using var conn = new Npgsql.NpgsqlConnection(connectionString);
-        await conn.OpenAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
         var sql = @"
             SELECT e.Id, e.Name, e.Description, e.EventDate, e.Location, e.Status,
@@ -54,6 +61,6 @@ public sealed class GetEventByIdHandler(string connectionString)
                    COALESCE((SELECT COUNT(*) FROM Volunteers v WHERE v.EventId = e.Id), 0) AS TotalVolunteers
             FROM Events e
             WHERE e.Id = @Id";
-        return await conn.QueryFirstOrDefaultAsync<EventDetail>(sql, new { request.Id }, commandTimeout: 30);
+        return await uow.Connection.QuerySingleOrDefaultAsync<EventDetail>(sql, new { request.Id });
     }
 }
