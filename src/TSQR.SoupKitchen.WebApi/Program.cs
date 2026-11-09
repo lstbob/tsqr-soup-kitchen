@@ -79,7 +79,7 @@ builder.Services.AddScoped<IRepository<Volunteer, VolunteerId>, SqlRepository<Vo
 builder.Services.AddScoped<IRepository<Donation, DonationId>, SqlRepository<Donation, DonationId>>();
 builder.Services.AddScoped<IRepository<Guest, GuestId>, SqlRepository<Guest, GuestId>>();
 
-builder.Services.AddSingleton<IDashboardQueries>(_ => new DashboardQueries(connectionString));
+builder.Services.AddScoped<IDashboardQueries, DashboardQueries>();
 
 builder.Services.AddApplicationFeatures();
 

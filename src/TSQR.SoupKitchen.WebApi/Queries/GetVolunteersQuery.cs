@@ -1,27 +1,32 @@
 using Dapper;
+using TSQR.SoupKitchen.Infrastructure.Dapper;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
 
 namespace TSQR.SoupKitchen.WebApi.Queries;
 
 public record GetVolunteersQuery(int? EventId, int? Role, int Page, int PageSize);
 
-public sealed class GetVolunteersHandler(string connectionString)
+public sealed class GetVolunteersHandler(ISqlUnitOfWork uow)
     : IInteractor<GetVolunteersQuery, PagedResult<VolunteerListItem>>
 {
     public async Task<PagedResult<VolunteerListItem>> ExecuteAsync(GetVolunteersQuery request, CancellationToken ct)
     {
-        using var conn = new Npgsql.NpgsqlConnection(connectionString);
-        await conn.OpenAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
-        var conditions = new List<string>();
-        if (request.EventId.HasValue) conditions.Add("v.EventId = @EventId");
-        if (request.Role.HasValue) conditions.Add("v.Role = @Role");
-        var where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";
+        var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
+        var filter = new QueryFilterBuilder()
+            .Add("v.EventId = @EventId", "EventId", request.EventId)
+            .Add("v.Role = @Role", "Role", request.Role)
+            .Build();
+        filter.Parameters.Add("PageSize", pageSize);
+        filter.Parameters.Add("Offset", offset);
 
-        var countSql = $"SELECT COUNT(*) FROM Volunteers v {where}";
-        var totalCount = await conn.ExecuteScalarAsync<int>(countSql, new { request.EventId, request.Role }, commandTimeout: 30);
+        var connection = uow.Connection;
 
-        var offset = (request.Page - 1) * request.PageSize;
+        var totalCount = await connection.ExecuteScalarAsync<int>(
+            $"SELECT COUNT(*) FROM Volunteers v {filter.Where}",
+            filter.Parameters);
+
         var sql = $@"
             SELECT v.Id, v.EventId, e.Name AS EventName, v.MemberId,
                    CONCAT('Member #', v.MemberId) AS MemberName,
@@ -32,11 +37,11 @@ public sealed class GetVolunteersHandler(string connectionString)
                    v.HoursScheduled
             FROM Volunteers v
             JOIN Events e ON e.Id = v.EventId
-            {where}
+            {filter.Where}
             ORDER BY v.Id
             LIMIT @PageSize OFFSET @Offset";
-        var items = (await conn.QueryAsync<VolunteerListItem>(sql, new { request.EventId, request.Role, PageSize = request.PageSize, Offset = offset }, commandTimeout: 30)).AsList();
+        var items = (await connection.QueryAsync<VolunteerListItem>(sql, filter.Parameters)).AsList();
 
-        return new PagedResult<VolunteerListItem>(items, totalCount, request.Page, request.PageSize);
+        return new PagedResult<VolunteerListItem>(items, totalCount, page, pageSize);
     }
 }

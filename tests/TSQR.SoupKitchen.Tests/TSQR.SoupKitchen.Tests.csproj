@@ -21,6 +21,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TSQR.SoupKitchen.Domain\TSQR.SoupKitchen.Domain.csproj" />
     <ProjectReference Include="..\..\src\TSQR.SoupKitchen.Application\TSQR.SoupKitchen.Application.csproj" />
+    <ProjectReference Include="..\..\src\TSQR.SoupKitchen.Infrastructure\TSQR.SoupKitchen.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\TSQR.SoupKitchen.WebApi\TSQR.SoupKitchen.WebApi.csproj" />
   </ItemGroup>
 
 </Project>
