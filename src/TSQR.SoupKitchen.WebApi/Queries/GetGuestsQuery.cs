@@ -1,33 +1,41 @@
 using Dapper;
+using TSQR.SoupKitchen.Infrastructure.Dapper;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
 
 namespace TSQR.SoupKitchen.WebApi.Queries;
 
 public record GetGuestsQuery(int? EventId, int Page, int PageSize);
 
-public sealed class GetGuestsHandler(string connectionString)
+public sealed class GetGuestsHandler(ISqlUnitOfWork uow)
     : IInteractor<GetGuestsQuery, PagedResult<GuestListItem>>
 {
     public async Task<PagedResult<GuestListItem>> ExecuteAsync(GetGuestsQuery request, CancellationToken ct)
     {
-        using var conn = new Npgsql.NpgsqlConnection(connectionString);
-        await conn.OpenAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
-        var where = request.EventId.HasValue ? "WHERE g.EventId = @EventId" : "";
-        var countSql = $"SELECT COUNT(*) FROM Guests g {where}";
-        var totalCount = await conn.ExecuteScalarAsync<int>(countSql, new { request.EventId }, commandTimeout: 30);
+        var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
+        var filter = new QueryFilterBuilder()
+            .Add("g.EventId = @EventId", "EventId", request.EventId)
+            .Build();
+        filter.Parameters.Add("PageSize", pageSize);
+        filter.Parameters.Add("Offset", offset);
 
-        var offset = (request.Page - 1) * request.PageSize;
+        var connection = uow.Connection;
+
+        var totalCount = await connection.ExecuteScalarAsync<int>(
+            $"SELECT COUNT(*) FROM Guests g {filter.Where}",
+            filter.Parameters);
+
         var sql = $@"
             SELECT g.Id, g.EventId, e.Name AS EventName, g.Name, g.ContactInfo, g.GuestCount, g.Status,
                    CASE g.Status WHEN 1 THEN 'Pending' WHEN 2 THEN 'Confirmed' WHEN 3 THEN 'Cancelled' END AS StatusName
             FROM Guests g
             JOIN Events e ON e.Id = g.EventId
-            {where}
+            {filter.Where}
             ORDER BY g.RegisteredAt DESC
             LIMIT @PageSize OFFSET @Offset";
-        var items = (await conn.QueryAsync<GuestListItem>(sql, new { request.EventId, PageSize = request.PageSize, Offset = offset }, commandTimeout: 30)).AsList();
+        var items = (await connection.QueryAsync<GuestListItem>(sql, filter.Parameters)).AsList();
 
-        return new PagedResult<GuestListItem>(items, totalCount, request.Page, request.PageSize);
+        return new PagedResult<GuestListItem>(items, totalCount, page, pageSize);
     }
 }

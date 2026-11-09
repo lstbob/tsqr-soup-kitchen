@@ -1,32 +1,40 @@
 using Dapper;
+using TSQR.SoupKitchen.Infrastructure.Dapper;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
 
 namespace TSQR.SoupKitchen.WebApi.Queries;
 
 public record GetDonationsQuery(int? EventId, int Page, int PageSize);
 
-public sealed class GetDonationsHandler(string connectionString)
+public sealed class GetDonationsHandler(ISqlUnitOfWork uow)
     : IInteractor<GetDonationsQuery, PagedResult<DonationListItem>>
 {
     public async Task<PagedResult<DonationListItem>> ExecuteAsync(GetDonationsQuery request, CancellationToken ct)
     {
-        using var conn = new Npgsql.NpgsqlConnection(connectionString);
-        await conn.OpenAsync(ct);
+        ct.ThrowIfCancellationRequested();
 
-        var where = request.EventId.HasValue ? "WHERE d.EventId = @EventId" : "";
-        var countSql = $"SELECT COUNT(*) FROM Donations d {where}";
-        var totalCount = await conn.ExecuteScalarAsync<int>(countSql, new { request.EventId }, commandTimeout: 30);
+        var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
+        var filter = new QueryFilterBuilder()
+            .Add("d.EventId = @EventId", "EventId", request.EventId)
+            .Build();
+        filter.Parameters.Add("PageSize", pageSize);
+        filter.Parameters.Add("Offset", offset);
 
-        var offset = (request.Page - 1) * request.PageSize;
+        var connection = uow.Connection;
+
+        var totalCount = await connection.ExecuteScalarAsync<int>(
+            $"SELECT COUNT(*) FROM Donations d {filter.Where}",
+            filter.Parameters);
+
         var sql = $@"
             SELECT d.Id, d.EventId, e.Name AS EventName, d.DonorName, d.Item, d.Quantity, d.DonationDate, d.Notes
             FROM Donations d
             JOIN Events e ON e.Id = d.EventId
-            {where}
+            {filter.Where}
             ORDER BY d.DonationDate DESC
             LIMIT @PageSize OFFSET @Offset";
-        var items = (await conn.QueryAsync<DonationListItem>(sql, new { request.EventId, PageSize = request.PageSize, Offset = offset }, commandTimeout: 30)).AsList();
+        var items = (await connection.QueryAsync<DonationListItem>(sql, filter.Parameters)).AsList();
 
-        return new PagedResult<DonationListItem>(items, totalCount, request.Page, request.PageSize);
+        return new PagedResult<DonationListItem>(items, totalCount, page, pageSize);
     }
 }
