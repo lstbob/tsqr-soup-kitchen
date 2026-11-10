@@ -13,13 +13,17 @@ public sealed class CreateDonationCommandHandler(
 {
     public async Task<Result<DonationId>> ExecuteAsync(CreateDonationCommand request, CancellationToken ct = default)
     {
-        var donation = new Donation(
+        var createResult = Donation.Create(
             request.EventId,
             request.DonorName,
             request.Item,
             request.Quantity,
             request.Notes,
             request.CommunityId);
+        if (createResult.IsFailure)
+            return createResult.Error;
+
+        var donation = createResult.Value;
         await donationRepository.AddAsync(donation, ct);
         await donationRepository.UnitOfWork.SaveChangesAsync(ct);
         return donation.Id;
