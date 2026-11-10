@@ -36,6 +36,27 @@ public class EventCommandHandlerTests
     }
 
     [Fact]
+    public async Task CreateEvent_InvalidInput_ReturnsValidationErrorWithoutSaving()
+    {
+        var uow = new FakeUnitOfWork();
+        var repository = new FakeRepository<Event, EventId>(uow);
+        var handler = new CreateEventCommandHandler(repository);
+
+        var result = await handler.ExecuteAsync(new CreateEventCommand(
+            " ",
+            "Monthly meal",
+            DateTime.UtcNow.AddDays(1),
+            "Main Hall",
+            MaxGuests: 60,
+            CommunityId: 4));
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Empty(repository.Items);
+        Assert.Equal(0, uow.SaveCount);
+    }
+
+    [Fact]
     public async Task UpdateEvent_MissingEvent_ReturnsNotFoundWithoutSaving()
     {
         var uow = new FakeUnitOfWork();
@@ -64,13 +85,15 @@ public class EventCommandHandlerTests
     {
         var uow = new FakeUnitOfWork();
         var repository = new FakeRepository<Event, EventId>(uow);
-        var existing = new Event(
+        var existingResult = Event.Create(
             "Old Name",
             "Old Description",
             DateTime.UtcNow.AddDays(1),
             "Old Hall",
             20,
             1);
+        Assert.True(existingResult.IsSuccess);
+        var existing = existingResult.Value;
         repository.Items.Add(existing);
         var handler = new UpdateEventCommandHandler(repository);
         var newDate = new DateTime(2027, 5, 20, 18, 0, 0, DateTimeKind.Utc);
