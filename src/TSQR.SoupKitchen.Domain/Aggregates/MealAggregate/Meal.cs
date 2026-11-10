@@ -12,7 +12,7 @@ public sealed class Meal : Entity<MealId>, IAggregateRoot
 
     private Meal() : base(default!) { }
 
-    public Meal(int eventId, string name, string description, MealCategory category, int quantityNeeded, int quantityPrepared, int communityId)
+    internal Meal(int eventId, string name, string description, MealCategory category, int quantityNeeded, int quantityPrepared, int communityId)
         : base(new MealId(0))
     {
         EventId = eventId;
@@ -22,6 +22,45 @@ public sealed class Meal : Entity<MealId>, IAggregateRoot
         QuantityNeeded = quantityNeeded;
         QuantityPrepared = quantityPrepared;
         CommunityId = communityId;
+    }
+
+    public static Result<Meal> Create(
+        int eventId,
+        string name,
+        string description,
+        MealCategory category,
+        int quantityNeeded,
+        int quantityPrepared,
+        int communityId)
+    {
+        var eventResult = eventId.ValidatePositive(nameof(eventId));
+        if (eventResult.IsFailure)
+            return eventResult.Error;
+
+        var nameResult = name.Validate(nameof(name));
+        if (nameResult.IsFailure)
+            return nameResult.Error;
+
+        var descriptionResult = description.Validate(nameof(description));
+        if (descriptionResult.IsFailure)
+            return descriptionResult.Error;
+
+        var categoryResult = category.ValidateDefined(nameof(category));
+        if (categoryResult.IsFailure)
+            return categoryResult.Error;
+
+        var neededResult = quantityNeeded.ValidatePositive(nameof(quantityNeeded));
+        if (neededResult.IsFailure)
+            return neededResult.Error;
+
+        if (quantityPrepared < 0)
+            return new ValidationError(nameof(quantityPrepared), "Quantity prepared cannot be negative.");
+
+        var communityResult = communityId.ValidatePositive(nameof(communityId));
+        if (communityResult.IsFailure)
+            return communityResult.Error;
+
+        return new Meal(eventId, name, description, category, quantityNeeded, quantityPrepared, communityId);
     }
 
     public void UpdatePreparation(int quantityPrepared)

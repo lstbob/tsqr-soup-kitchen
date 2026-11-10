@@ -13,7 +13,17 @@ public sealed class CreateEventCommandHandler(
 {
     public async Task<Result<EventId>> ExecuteAsync(CreateEventCommand request, CancellationToken ct = default)
     {
-        var @event = new Event(request.Name, request.Description, request.EventDate, request.Location, request.MaxGuests, request.CommunityId);
+        var createResult = Event.Create(
+            request.Name,
+            request.Description,
+            request.EventDate,
+            request.Location,
+            request.MaxGuests,
+            request.CommunityId);
+        if (createResult.IsFailure)
+            return createResult.Error;
+
+        var @event = createResult.Value;
         await eventRepository.AddAsync(@event, ct);
         await eventRepository.UnitOfWork.SaveChangesAsync(ct);
         return @event.Id;

@@ -12,7 +12,7 @@ public sealed class Guest : Entity<GuestId>, IAggregateRoot
 
     private Guest() : base(default!) { }
 
-    public Guest(int eventId, string name, string? contactInfo, int guestCount, int communityId)
+    internal Guest(int eventId, string name, string? contactInfo, int guestCount, int communityId)
         : base(new GuestId(0))
     {
         EventId = eventId;
@@ -22,6 +22,32 @@ public sealed class Guest : Entity<GuestId>, IAggregateRoot
         Status = GuestStatus.Pending;
         RegisteredAt = DateTime.UtcNow;
         CommunityId = communityId;
+    }
+
+    public static Result<Guest> Create(
+        int eventId,
+        string name,
+        string? contactInfo,
+        int guestCount,
+        int communityId)
+    {
+        var eventResult = eventId.ValidatePositive(nameof(eventId));
+        if (eventResult.IsFailure)
+            return eventResult.Error;
+
+        var nameResult = name.Validate(nameof(name));
+        if (nameResult.IsFailure)
+            return nameResult.Error;
+
+        var guestCountResult = guestCount.ValidatePositive(nameof(guestCount));
+        if (guestCountResult.IsFailure)
+            return guestCountResult.Error;
+
+        var communityResult = communityId.ValidatePositive(nameof(communityId));
+        if (communityResult.IsFailure)
+            return communityResult.Error;
+
+        return new Guest(eventId, name, contactInfo, guestCount, communityId);
     }
 
     public void Confirm()
