@@ -12,7 +12,7 @@ public sealed class Volunteer : Entity<VolunteerId>, IAggregateRoot
 
     private Volunteer() : base(default!) { }
 
-    public Volunteer(int eventId, int memberId, VolunteerRole role, decimal? hoursScheduled, string? notes, int communityId)
+    internal Volunteer(int eventId, int memberId, VolunteerRole role, decimal? hoursScheduled, string? notes, int communityId)
         : base(new VolunteerId(0))
     {
         EventId = eventId;
@@ -22,6 +22,36 @@ public sealed class Volunteer : Entity<VolunteerId>, IAggregateRoot
         HoursScheduled = hoursScheduled;
         Notes = notes;
         CommunityId = communityId;
+    }
+
+    public static Result<Volunteer> Create(
+        int eventId,
+        int memberId,
+        VolunteerRole role,
+        decimal? hoursScheduled,
+        string? notes,
+        int communityId)
+    {
+        var eventResult = eventId.ValidatePositive(nameof(eventId));
+        if (eventResult.IsFailure)
+            return eventResult.Error;
+
+        var memberResult = memberId.ValidatePositive(nameof(memberId));
+        if (memberResult.IsFailure)
+            return memberResult.Error;
+
+        var roleResult = role.ValidateDefined(nameof(role));
+        if (roleResult.IsFailure)
+            return roleResult.Error;
+
+        if (hoursScheduled is < 0)
+            return new ValidationError(nameof(hoursScheduled), "Scheduled hours cannot be negative.");
+
+        var communityResult = communityId.ValidatePositive(nameof(communityId));
+        if (communityResult.IsFailure)
+            return communityResult.Error;
+
+        return new Volunteer(eventId, memberId, role, hoursScheduled, notes, communityId);
     }
 
     public void Confirm()

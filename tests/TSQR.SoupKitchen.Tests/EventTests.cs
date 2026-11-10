@@ -5,12 +5,12 @@ namespace TSQR.SoupKitchen.Tests;
 public class EventTests
 {
     [Fact]
-    public void Constructor_SetsPlannedDefaults()
+    public void Create_SetsPlannedDefaults()
     {
         var eventDate = new DateTime(2026, 12, 24, 18, 0, 0, DateTimeKind.Utc);
         var before = DateTime.UtcNow;
 
-        var soupKitchenEvent = new Event(
+        var createResult = Event.Create(
             "Christmas Dinner",
             "A community meal",
             eventDate,
@@ -19,6 +19,9 @@ public class EventTests
             communityId: 12);
 
         var after = DateTime.UtcNow;
+
+        Assert.True(createResult.IsSuccess);
+        var soupKitchenEvent = createResult.Value;
 
         Assert.Equal("Christmas Dinner", soupKitchenEvent.Name);
         Assert.Equal("A community meal", soupKitchenEvent.Description);
@@ -72,6 +75,11 @@ public class EventTests
         Assert.Equal(createdAt, soupKitchenEvent.CreatedAt);
     }
 
-    private static Event NewEvent() =>
-        new("Dinner", "Description", DateTime.UtcNow.AddDays(1), "Hall", 50, 1);
+    private static Event NewEvent()
+    {
+        var result = Event.Create(
+            "Dinner", "Description", DateTime.UtcNow.AddDays(1), "Hall", 50, 1);
+        Assert.True(result.IsSuccess);
+        return result.Value;
+    }
 }

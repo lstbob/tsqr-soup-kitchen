@@ -12,7 +12,16 @@ public sealed class CreateGuestCommandHandler(
 {
     public async Task<Result<GuestId>> ExecuteAsync(CreateGuestCommand request, CancellationToken ct = default)
     {
-        var guest = new Guest(request.EventId, request.Name, request.ContactInfo, request.GuestCount, request.CommunityId);
+        var createResult = Guest.Create(
+            request.EventId,
+            request.Name,
+            request.ContactInfo,
+            request.GuestCount,
+            request.CommunityId);
+        if (createResult.IsFailure)
+            return createResult.Error;
+
+        var guest = createResult.Value;
         await guestRepository.AddAsync(guest, ct);
         await guestRepository.UnitOfWork.SaveChangesAsync(ct);
         return guest.Id;

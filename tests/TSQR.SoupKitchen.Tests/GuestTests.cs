@@ -9,7 +9,7 @@ public class GuestTests
     {
         var before = DateTime.UtcNow;
 
-        var guest = new Guest(
+        var createResult = Guest.Create(
             eventId: 5,
             name: "Ada",
             contactInfo: "ada@example.com",
@@ -17,6 +17,9 @@ public class GuestTests
             communityId: 9);
 
         var after = DateTime.UtcNow;
+
+        Assert.True(createResult.IsSuccess);
+        var guest = createResult.Value;
 
         Assert.Equal(5, guest.EventId);
         Assert.Equal("Ada", guest.Name);
@@ -40,5 +43,10 @@ public class GuestTests
         Assert.Equal(GuestStatus.Cancelled, guest.Status);
     }
 
-    private static Guest NewGuest() => new(1, "Guest", null, 1, 1);
+    private static Guest NewGuest()
+    {
+        var result = Guest.Create(1, "Guest", null, 1, 1);
+        Assert.True(result.IsSuccess);
+        return result.Value;
+    }
 }

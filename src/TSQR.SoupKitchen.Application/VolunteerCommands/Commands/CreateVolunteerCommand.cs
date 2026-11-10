@@ -13,13 +13,17 @@ public sealed class CreateVolunteerCommandHandler(
 {
     public async Task<Result<VolunteerId>> ExecuteAsync(CreateVolunteerCommand request, CancellationToken ct = default)
     {
-        var volunteer = new Volunteer(
+        var createResult = Volunteer.Create(
             request.EventId,
             request.MemberId,
             (VolunteerRole)request.Role,
             request.HoursScheduled,
             request.Notes,
             request.CommunityId);
+        if (createResult.IsFailure)
+            return createResult.Error;
+
+        var volunteer = createResult.Value;
         await volunteerRepository.AddAsync(volunteer, ct);
         await volunteerRepository.UnitOfWork.SaveChangesAsync(ct);
         return volunteer.Id;

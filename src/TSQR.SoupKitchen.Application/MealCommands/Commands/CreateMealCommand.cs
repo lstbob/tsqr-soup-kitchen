@@ -14,7 +14,7 @@ public sealed class CreateMealCommandHandler(
 {
     public async Task<Result<MealId>> ExecuteAsync(CreateMealCommand request, CancellationToken ct = default)
     {
-        var meal = new Meal(
+        var createResult = Meal.Create(
             request.EventId,
             request.Name,
             request.Description,
@@ -22,6 +22,10 @@ public sealed class CreateMealCommandHandler(
             request.QuantityNeeded,
             request.QuantityPrepared,
             request.CommunityId);
+        if (createResult.IsFailure)
+            return createResult.Error;
+
+        var meal = createResult.Value;
         await mealRepository.AddAsync(meal, ct);
         await mealRepository.UnitOfWork.SaveChangesAsync(ct);
         return meal.Id;

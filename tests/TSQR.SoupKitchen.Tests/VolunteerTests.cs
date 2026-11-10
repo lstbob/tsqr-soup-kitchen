@@ -7,13 +7,16 @@ public class VolunteerTests
     [Fact]
     public void Constructor_SetsPendingDefaults()
     {
-        var volunteer = new Volunteer(
+        var createResult = Volunteer.Create(
             eventId: 3,
             memberId: 42,
             role: VolunteerRole.Cook,
             hoursScheduled: 4.5m,
             notes: "Arrive early",
             communityId: 7);
+
+        Assert.True(createResult.IsSuccess);
+        var volunteer = createResult.Value;
 
         Assert.Equal(3, volunteer.EventId);
         Assert.Equal(42, volunteer.MemberId);
@@ -36,6 +39,10 @@ public class VolunteerTests
         Assert.Equal(VolunteerStatus.Cancelled, volunteer.Status);
     }
 
-    private static Volunteer NewVolunteer() =>
-        new(1, 2, VolunteerRole.Server, null, null, 1);
+    private static Volunteer NewVolunteer()
+    {
+        var result = Volunteer.Create(1, 2, VolunteerRole.Server, null, null, 1);
+        Assert.True(result.IsSuccess);
+        return result.Value;
+    }
 }
