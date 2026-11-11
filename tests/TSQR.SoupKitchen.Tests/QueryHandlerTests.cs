@@ -92,6 +92,14 @@ public sealed class QueryHandlerTests
         Assert.Same(detail, found);
         Assert.Contains("WHERE e.Id = @Id", detailConnection.LastCall.Sql);
         Assert.Equal(3, ReadParameter<int?>(detailConnection.LastCall.Parameters!, "Id"));
+
+        var listSql = listConnection.Calls[1].Sql;
+        Assert.Contains("::int AS TotalGuests", listSql);
+        Assert.Contains("::int AS TotalMeals", listSql);
+        Assert.Contains("::int AS TotalVolunteers", listSql);
+        Assert.Contains("::int AS TotalGuests", detailConnection.LastCall.Sql);
+        Assert.Contains("::int AS TotalMeals", detailConnection.LastCall.Sql);
+        Assert.Contains("::int AS TotalVolunteers", detailConnection.LastCall.Sql);
     }
 
     [Fact]
