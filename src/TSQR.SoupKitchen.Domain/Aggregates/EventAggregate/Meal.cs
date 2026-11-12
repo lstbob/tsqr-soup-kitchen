@@ -1,6 +1,6 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.MealAggregate;
+namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
-public sealed class Meal : Entity<MealId>, IAggregateRoot
+public sealed class Meal : Entity<MealId>
 {
     public int EventId { get; private set; }
     public string Name { get; private set; }

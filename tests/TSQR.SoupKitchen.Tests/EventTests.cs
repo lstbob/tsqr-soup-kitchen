@@ -1,3 +1,4 @@
+using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 namespace TSQR.SoupKitchen.Tests;
@@ -73,6 +74,60 @@ public class EventTests
         Assert.Equal(120, soupKitchenEvent.MaxGuests);
         Assert.Equal(99, soupKitchenEvent.CommunityId);
         Assert.Equal(createdAt, soupKitchenEvent.CreatedAt);
+    }
+
+    [Fact]
+    public void AddChildEntities_AddsToExistingEventAggregate()
+    {
+        var soupKitchenEvent = NewEvent();
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+
+        var meal = soupKitchenEvent.AddMeal(
+            "Soup", "Warm soup", MealCategory.Soup, 20, 5, 1);
+        var guest = soupKitchenEvent.AddGuest("Ada", "ada@example.com", 2, 1);
+        var volunteer = soupKitchenEvent.AddVolunteer(
+            42, VolunteerRole.Cook, 4.5m, "Arrive early", 1);
+        var donation = soupKitchenEvent.AddDonation("Grace", "Bread", 6, "Fresh", 1);
+
+        Assert.True(meal.IsSuccess);
+        Assert.True(guest.IsSuccess);
+        Assert.True(volunteer.IsSuccess);
+        Assert.True(donation.IsSuccess);
+        Assert.Single(soupKitchenEvent.Meals);
+        Assert.Single(soupKitchenEvent.Guests);
+        Assert.Single(soupKitchenEvent.Volunteers);
+        Assert.Single(soupKitchenEvent.Donations);
+        Assert.Equal(10, meal.Value.EventId);
+        Assert.Equal(10, guest.Value.EventId);
+        Assert.Equal(10, volunteer.Value.EventId);
+        Assert.Equal(10, donation.Value.EventId);
+    }
+
+    [Fact]
+    public void AddGuest_CommunityMismatch_ReturnsValidationError()
+    {
+        var soupKitchenEvent = NewEvent();
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+
+        var result = soupKitchenEvent.AddGuest("Ada", null, 1, communityId: 99);
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("communityId", error.Code);
+        Assert.Empty(soupKitchenEvent.Guests);
+    }
+
+    [Fact]
+    public void AddGuest_TransientEvent_ReturnsValidationError()
+    {
+        var soupKitchenEvent = NewEvent();
+
+        var result = soupKitchenEvent.AddGuest("Ada", null, 1, communityId: 1);
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("Id", error.Code);
+        Assert.Empty(soupKitchenEvent.Guests);
     }
 
     private static Event NewEvent()

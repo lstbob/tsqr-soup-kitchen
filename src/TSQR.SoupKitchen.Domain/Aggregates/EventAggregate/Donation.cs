@@ -1,6 +1,6 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
+namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
-public sealed class Donation : Entity<DonationId>, IAggregateRoot
+public sealed class Donation : Entity<DonationId>
 {
     public int EventId { get; private set; }
     public string DonorName { get; private set; }

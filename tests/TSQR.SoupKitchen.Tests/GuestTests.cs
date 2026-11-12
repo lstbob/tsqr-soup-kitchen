@@ -1,4 +1,4 @@
-using TSQR.SoupKitchen.Domain.Aggregates.GuestAggregate;
+using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 namespace TSQR.SoupKitchen.Tests;
 

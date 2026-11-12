@@ -1,4 +1,4 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.GuestAggregate;
+namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 public enum GuestStatus
 {

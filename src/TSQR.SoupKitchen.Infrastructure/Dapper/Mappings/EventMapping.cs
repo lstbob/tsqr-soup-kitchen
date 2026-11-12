@@ -12,7 +12,9 @@ public sealed class EventMapping : ISqlEntityMapping<Event>
     public async Task<Event?> GetByIdAsync(ISqlConnection db, int id)
     {
         var sql = "SELECT * FROM Events WHERE Id = @Id";
-        return await db.QuerySingleOrDefaultAsync<Event>(sql, new { Id = id });
+        var entity = await db.QuerySingleOrDefaultAsync<Event>(sql, new { Id = id });
+        entity?.SetAssignedId(new EventId(id));
+        return entity;
     }
 
     public object ToInsertParameters(Event entity) => new

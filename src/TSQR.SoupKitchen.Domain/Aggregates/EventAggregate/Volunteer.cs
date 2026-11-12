@@ -1,6 +1,6 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.VolunteerAggregate;
+namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
-public sealed class Volunteer : Entity<VolunteerId>, IAggregateRoot
+public sealed class Volunteer : Entity<VolunteerId>
 {
     public int EventId { get; private set; }
     public int MemberId { get; private set; }
