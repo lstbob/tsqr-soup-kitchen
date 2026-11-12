@@ -12,7 +12,9 @@ public sealed class DonationMapping : ISqlEntityMapping<Donation>
     public async Task<Donation?> GetByIdAsync(ISqlConnection db, int id)
     {
         var sql = "SELECT * FROM Donations WHERE Id = @Id";
-        return await db.QuerySingleOrDefaultAsync<Donation>(sql, new { Id = id });
+        var entity = await db.QuerySingleOrDefaultAsync<Donation>(sql, new { Id = id });
+        entity?.SetAssignedId(new DonationId(id));
+        return entity;
     }
 
     public object ToInsertParameters(Donation entity) => new

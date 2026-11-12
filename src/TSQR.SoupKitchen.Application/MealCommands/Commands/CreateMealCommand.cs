@@ -10,24 +10,27 @@ public record CreateMealCommand(
     int CommunityId);
 
 public sealed class CreateMealCommandHandler(
-    IRepository<Meal, MealId> mealRepository) : IInteractor<CreateMealCommand, Result<MealId>>
+    IRepository<Event, EventId> events) : IInteractor<CreateMealCommand, Result<MealId>>
 {
     public async Task<Result<MealId>> ExecuteAsync(CreateMealCommand request, CancellationToken ct = default)
     {
-        var createResult = Meal.Create(
-            request.EventId,
+        var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
+        if (@event is null)
+            return new NotFoundError("EventNotFound", "Event not found.");
+
+        var addResult = @event.AddMeal(
             request.Name,
             request.Description,
             (MealCategory)request.Category,
             request.QuantityNeeded,
             request.QuantityPrepared,
             request.CommunityId);
-        if (createResult.IsFailure)
-            return createResult.Error;
+        if (addResult.IsFailure)
+            return addResult.Error;
 
-        var meal = createResult.Value;
-        await mealRepository.AddAsync(meal, ct);
-        await mealRepository.UnitOfWork.SaveChangesAsync(ct);
+        var meal = addResult.Value;
+        events.Update(@event);
+        await events.UnitOfWork.SaveChangesAsync(ct);
         return meal.Id;
     }
 }

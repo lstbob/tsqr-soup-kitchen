@@ -12,7 +12,9 @@ public sealed class GuestMapping : ISqlEntityMapping<Guest>
     public async Task<Guest?> GetByIdAsync(ISqlConnection db, int id)
     {
         var sql = "SELECT * FROM Guests WHERE Id = @Id";
-        return await db.QuerySingleOrDefaultAsync<Guest>(sql, new { Id = id });
+        var entity = await db.QuerySingleOrDefaultAsync<Guest>(sql, new { Id = id });
+        entity?.SetAssignedId(new GuestId(id));
+        return entity;
     }
 
     public object ToInsertParameters(Guest entity) => new

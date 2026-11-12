@@ -1,4 +1,4 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.MealAggregate;
+namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 public enum MealCategory
 {

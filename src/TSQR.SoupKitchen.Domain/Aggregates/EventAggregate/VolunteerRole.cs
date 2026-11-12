@@ -1,4 +1,4 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.VolunteerAggregate;
+namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 public enum VolunteerRole
 {

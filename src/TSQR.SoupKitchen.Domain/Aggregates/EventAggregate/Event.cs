@@ -11,6 +11,16 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
     public int CommunityId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    private readonly List<Meal> _meals = [];
+    private readonly List<Guest> _guests = [];
+    private readonly List<Volunteer> _volunteers = [];
+    private readonly List<Donation> _donations = [];
+
+    public IReadOnlyList<Meal> Meals => _meals;
+    public IReadOnlyList<Guest> Guests => _guests;
+    public IReadOnlyList<Volunteer> Volunteers => _volunteers;
+    public IReadOnlyList<Donation> Donations => _donations;
+
     private Event() : base(default!) { }
 
     internal Event(
@@ -92,5 +102,109 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
     public void Activate()
     {
         Status = EventStatus.Active;
+    }
+
+    public Result<Meal> AddMeal(
+        string name,
+        string description,
+        MealCategory category,
+        int quantityNeeded,
+        int quantityPrepared,
+        int communityId)
+    {
+        if (Id.Value <= 0)
+            return new ValidationError(nameof(Id), "Event must be persisted before adding meals.");
+
+        if (communityId != CommunityId)
+            return new ValidationError(nameof(communityId), "Meal community must match the event community.");
+
+        var result = Meal.Create(Id.Value, name, description, category, quantityNeeded, quantityPrepared, communityId);
+        if (result.IsFailure)
+            return result.Error;
+
+        _meals.Add(result.Value);
+        return result.Value;
+    }
+
+    public Result<Guest> AddGuest(string name, string? contactInfo, int guestCount, int communityId)
+    {
+        if (Id.Value <= 0)
+            return new ValidationError(nameof(Id), "Event must be persisted before adding guests.");
+
+        if (communityId != CommunityId)
+            return new ValidationError(nameof(communityId), "Guest community must match the event community.");
+
+        var result = Guest.Create(Id.Value, name, contactInfo, guestCount, communityId);
+        if (result.IsFailure)
+            return result.Error;
+
+        _guests.Add(result.Value);
+        return result.Value;
+    }
+
+    public Result<Volunteer> AddVolunteer(
+        int memberId,
+        VolunteerRole role,
+        decimal? hoursScheduled,
+        string? notes,
+        int communityId)
+    {
+        if (Id.Value <= 0)
+            return new ValidationError(nameof(Id), "Event must be persisted before adding volunteers.");
+
+        if (communityId != CommunityId)
+            return new ValidationError(nameof(communityId), "Volunteer community must match the event community.");
+
+        var result = Volunteer.Create(Id.Value, memberId, role, hoursScheduled, notes, communityId);
+        if (result.IsFailure)
+            return result.Error;
+
+        _volunteers.Add(result.Value);
+        return result.Value;
+    }
+
+    public Result<Donation> AddDonation(
+        string donorName,
+        string item,
+        int quantity,
+        string? notes,
+        int communityId)
+    {
+        if (Id.Value <= 0)
+            return new ValidationError(nameof(Id), "Event must be persisted before adding donations.");
+
+        if (communityId != CommunityId)
+            return new ValidationError(nameof(communityId), "Donation community must match the event community.");
+
+        var result = Donation.Create(Id.Value, donorName, item, quantity, notes, communityId);
+        if (result.IsFailure)
+            return result.Error;
+
+        _donations.Add(result.Value);
+        return result.Value;
+    }
+
+    internal void LoadMeals(IEnumerable<Meal> meals)
+    {
+        _meals.Clear();
+        _meals.AddRange(meals);
+    }
+
+    internal void LoadGuests(IEnumerable<Guest> guests)
+    {
+        _guests.Clear();
+        _guests.AddRange(guests);
+    }
+
+    internal void LoadVolunteers(IEnumerable<Volunteer> volunteers)
+    {
+        _volunteers.Clear();
+        _volunteers.AddRange(volunteers);
+    }
+
+    internal void LoadDonations(IEnumerable<Donation> donations)
+    {
+        _donations.Clear();
+        _donations.AddRange(donations);
     }
 }

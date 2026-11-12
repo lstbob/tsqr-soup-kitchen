@@ -8,22 +8,25 @@ public record CreateGuestCommand(
     int CommunityId);
 
 public sealed class CreateGuestCommandHandler(
-    IRepository<Guest, GuestId> guestRepository) : IInteractor<CreateGuestCommand, Result<GuestId>>
+    IRepository<Event, EventId> events) : IInteractor<CreateGuestCommand, Result<GuestId>>
 {
     public async Task<Result<GuestId>> ExecuteAsync(CreateGuestCommand request, CancellationToken ct = default)
     {
-        var createResult = Guest.Create(
-            request.EventId,
+        var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
+        if (@event is null)
+            return new NotFoundError("EventNotFound", "Event not found.");
+
+        var addResult = @event.AddGuest(
             request.Name,
             request.ContactInfo,
             request.GuestCount,
             request.CommunityId);
-        if (createResult.IsFailure)
-            return createResult.Error;
+        if (addResult.IsFailure)
+            return addResult.Error;
 
-        var guest = createResult.Value;
-        await guestRepository.AddAsync(guest, ct);
-        await guestRepository.UnitOfWork.SaveChangesAsync(ct);
+        var guest = addResult.Value;
+        events.Update(@event);
+        await events.UnitOfWork.SaveChangesAsync(ct);
         return guest.Id;
     }
 }
