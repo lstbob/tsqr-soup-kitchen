@@ -1,9 +1,5 @@
 global using TSQR.SoupKitchen.Domain;
-global using TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
 global using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
-global using TSQR.SoupKitchen.Domain.Aggregates.GuestAggregate;
-global using TSQR.SoupKitchen.Domain.Aggregates.MealAggregate;
-global using TSQR.SoupKitchen.Domain.Aggregates.VolunteerAggregate;
 global using TSQR.Common.Events;
 global using TSQR.Common.Errors;
 global using TSQR.Common.Interactors;

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TSQR.SoupKitchen.Application.VolunteerCommands;
-using TSQR.SoupKitchen.Domain.Aggregates.VolunteerAggregate;
+using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
 using TSQR.SoupKitchen.WebApi.Queries;
 

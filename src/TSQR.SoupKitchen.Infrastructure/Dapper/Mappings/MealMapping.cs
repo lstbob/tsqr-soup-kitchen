@@ -12,7 +12,9 @@ public sealed class MealMapping : ISqlEntityMapping<Meal>
     public async Task<Meal?> GetByIdAsync(ISqlConnection db, int id)
     {
         var sql = "SELECT * FROM Meals WHERE Id = @Id";
-        return await db.QuerySingleOrDefaultAsync<Meal>(sql, new { Id = id });
+        var entity = await db.QuerySingleOrDefaultAsync<Meal>(sql, new { Id = id });
+        entity?.SetAssignedId(new MealId(id));
+        return entity;
     }
 
     public object ToInsertParameters(Meal entity) => new

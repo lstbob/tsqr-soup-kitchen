@@ -9,23 +9,26 @@ public record CreateDonationCommand(
     int CommunityId);
 
 public sealed class CreateDonationCommandHandler(
-    IRepository<Donation, DonationId> donationRepository) : IInteractor<CreateDonationCommand, Result<DonationId>>
+    IRepository<Event, EventId> events) : IInteractor<CreateDonationCommand, Result<DonationId>>
 {
     public async Task<Result<DonationId>> ExecuteAsync(CreateDonationCommand request, CancellationToken ct = default)
     {
-        var createResult = Donation.Create(
-            request.EventId,
+        var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
+        if (@event is null)
+            return new NotFoundError("EventNotFound", "Event not found.");
+
+        var addResult = @event.AddDonation(
             request.DonorName,
             request.Item,
             request.Quantity,
             request.Notes,
             request.CommunityId);
-        if (createResult.IsFailure)
-            return createResult.Error;
+        if (addResult.IsFailure)
+            return addResult.Error;
 
-        var donation = createResult.Value;
-        await donationRepository.AddAsync(donation, ct);
-        await donationRepository.UnitOfWork.SaveChangesAsync(ct);
+        var donation = addResult.Value;
+        events.Update(@event);
+        await events.UnitOfWork.SaveChangesAsync(ct);
         return donation.Id;
     }
 }

@@ -73,11 +73,7 @@ builder.Services.AddSingleton<ISqlEntityMapping<Donation>, DonationMapping>();
 builder.Services.AddSingleton<ISqlEntityMapping<Guest>, GuestMapping>();
 
 // Register repositories
-builder.Services.AddScoped<IRepository<Event, EventId>, SqlRepository<Event, EventId>>();
-builder.Services.AddScoped<IRepository<Meal, MealId>, SqlRepository<Meal, MealId>>();
-builder.Services.AddScoped<IRepository<Volunteer, VolunteerId>, SqlRepository<Volunteer, VolunteerId>>();
-builder.Services.AddScoped<IRepository<Donation, DonationId>, SqlRepository<Donation, DonationId>>();
-builder.Services.AddScoped<IRepository<Guest, GuestId>, SqlRepository<Guest, GuestId>>();
+builder.Services.AddScoped<IRepository<Event, EventId>, EventRepository>();
 
 builder.Services.AddScoped<IDashboardQueries, DashboardQueries>();
 

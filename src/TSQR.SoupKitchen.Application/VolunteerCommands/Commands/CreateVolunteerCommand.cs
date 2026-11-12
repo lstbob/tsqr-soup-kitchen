@@ -9,23 +9,26 @@ public record CreateVolunteerCommand(
     int CommunityId);
 
 public sealed class CreateVolunteerCommandHandler(
-    IRepository<Volunteer, VolunteerId> volunteerRepository) : IInteractor<CreateVolunteerCommand, Result<VolunteerId>>
+    IRepository<Event, EventId> events) : IInteractor<CreateVolunteerCommand, Result<VolunteerId>>
 {
     public async Task<Result<VolunteerId>> ExecuteAsync(CreateVolunteerCommand request, CancellationToken ct = default)
     {
-        var createResult = Volunteer.Create(
-            request.EventId,
+        var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
+        if (@event is null)
+            return new NotFoundError("EventNotFound", "Event not found.");
+
+        var addResult = @event.AddVolunteer(
             request.MemberId,
             (VolunteerRole)request.Role,
             request.HoursScheduled,
             request.Notes,
             request.CommunityId);
-        if (createResult.IsFailure)
-            return createResult.Error;
+        if (addResult.IsFailure)
+            return addResult.Error;
 
-        var volunteer = createResult.Value;
-        await volunteerRepository.AddAsync(volunteer, ct);
-        await volunteerRepository.UnitOfWork.SaveChangesAsync(ct);
+        var volunteer = addResult.Value;
+        events.Update(@event);
+        await events.UnitOfWork.SaveChangesAsync(ct);
         return volunteer.Id;
     }
 }

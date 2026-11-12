@@ -12,7 +12,9 @@ public sealed class VolunteerMapping : ISqlEntityMapping<Volunteer>
     public async Task<Volunteer?> GetByIdAsync(ISqlConnection db, int id)
     {
         var sql = "SELECT * FROM Volunteers WHERE Id = @Id";
-        return await db.QuerySingleOrDefaultAsync<Volunteer>(sql, new { Id = id });
+        var entity = await db.QuerySingleOrDefaultAsync<Volunteer>(sql, new { Id = id });
+        entity?.SetAssignedId(new VolunteerId(id));
+        return entity;
     }
 
     public object ToInsertParameters(Volunteer entity) => new
