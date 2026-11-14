@@ -1,62 +1,19 @@
-using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
+using TSQR.Common.WebApi;
 using TSQR.SoupKitchen.Application;
 using TSQR.SoupKitchen.Infrastructure.Dapper;
 using TSQR.SoupKitchen.Infrastructure.Dapper.Mappings;
 using TSQR.SoupKitchen.Infrastructure.Dapper.Repositories;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
-using TSQR.SoupKitchen.WebApi.Middleware;
 using TSQR.SoupKitchen.WebApi.Queries;
 
 TypeHandlerRegistrations.EnsureRegistered();
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
-
-var jwtSection = builder.Configuration.GetSection("Jwt");
-var jwtKey = jwtSection["Key"] ?? throw new InvalidOperationException("JWT Key not configured.");
-var jwtIssuer = jwtSection["Issuer"] ?? "tsqr-autheo";
-var jwtAudience = jwtSection["Audience"] ?? "tsqr-services";
-
-builder
-    .Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtIssuer,
-            ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
-            ClockSkew = TimeSpan.Zero,
-        };
-    });
-
-builder.Services.AddAuthorization(options =>
+builder.AddTsqrApiDefaults(options =>
 {
-    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+    options.ServiceName = "tsqr-soup-kitchen";
 });
-
-builder
-    .Services.AddControllers()
-    .ConfigureApiBehaviorOptions(options =>
-    {
-        options.InvalidModelStateResponseFactory = ctx =>
-        {
-            var firstError = ctx.ModelState.FirstOrDefault(kvp => kvp.Value?.Errors.Count > 0);
-            var error = firstError.Value?.Errors.FirstOrDefault();
-            var code = firstError.Key;
-            var message = error?.ErrorMessage ?? "Validation failed.";
-            return new BadRequestObjectResult(new ErrorResponse(code, message));
-        };
-    });
 
 var connectionString =
     builder.Configuration.GetConnectionString("DefaultConnection")
@@ -90,17 +47,5 @@ builder.Services.AddScoped<IInteractor<GetGuestsQuery, PagedResult<GuestListItem
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseDeveloperExceptionPage();
-    app.MapOpenApi();
-}
-
-app.UseMiddleware<ExceptionHandlingMiddleware>();
-
-app.UseHttpsRedirection();
-app.UseAuthentication();
-app.UseAuthorization();
-app.MapControllers();
-
+app.UseTsqrApiDefaults();
 app.Run();
