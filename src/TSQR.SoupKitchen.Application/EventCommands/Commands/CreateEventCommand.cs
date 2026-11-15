@@ -9,7 +9,8 @@ public record CreateEventCommand(
     int CommunityId);
 
 public sealed class CreateEventCommandHandler(
-    IRepository<Event, EventId> eventRepository) : IInteractor<CreateEventCommand, Result<EventId>>
+    IRepository<Event, EventId> eventRepository,
+    IDomainEventDispatcher dispatcher) : IInteractor<CreateEventCommand, Result<EventId>>
 {
     public async Task<Result<EventId>> ExecuteAsync(CreateEventCommand request, CancellationToken ct = default)
     {
@@ -26,6 +27,7 @@ public sealed class CreateEventCommandHandler(
         var @event = createResult.Value;
         await eventRepository.AddAsync(@event, ct);
         await eventRepository.UnitOfWork.SaveChangesAsync(ct);
+        await DomainEventDispatch.DispatchPostCommitAsync(@event, dispatcher, ct);
         return @event.Id;
     }
 }

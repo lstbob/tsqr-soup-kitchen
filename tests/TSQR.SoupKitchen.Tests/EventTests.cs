@@ -101,6 +101,42 @@ public class EventTests
         Assert.Equal(10, guest.Value.EventId);
         Assert.Equal(10, volunteer.Value.EventId);
         Assert.Equal(10, donation.Value.EventId);
+        Assert.Collection(
+            soupKitchenEvent.DomainEvents,
+            domainEvent => Assert.IsType<MealAddedDomainEvent>(domainEvent),
+            domainEvent => Assert.IsType<GuestRegisteredDomainEvent>(domainEvent),
+            domainEvent => Assert.IsType<VolunteerSignedUpDomainEvent>(domainEvent),
+            domainEvent => Assert.IsType<DonationReceivedDomainEvent>(domainEvent));
+    }
+
+    [Fact]
+    public void AddVolunteer_DuplicateActiveMember_ReturnsValidationError()
+    {
+        var soupKitchenEvent = NewEvent();
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+        var first = soupKitchenEvent.AddVolunteer(42, VolunteerRole.Cook, 4.5m, null, 1);
+        Assert.True(first.IsSuccess);
+
+        var duplicate = soupKitchenEvent.AddVolunteer(42, VolunteerRole.Server, 2m, null, 1);
+
+        Assert.True(duplicate.IsFailure);
+        var error = Assert.IsType<ValidationError>(duplicate.Error);
+        Assert.Equal("memberId", error.Code);
+        Assert.Single(soupKitchenEvent.Volunteers);
+    }
+
+    [Fact]
+    public void MarkCreated_RaisesEventCreatedWithAssignedId()
+    {
+        var soupKitchenEvent = NewEvent();
+        soupKitchenEvent.SetAssignedId(new EventId(17));
+
+        soupKitchenEvent.MarkCreated();
+
+        var domainEvent = Assert.IsType<EventCreatedDomainEvent>(Assert.Single(soupKitchenEvent.DomainEvents));
+        Assert.Equal(17, domainEvent.EventId.Value);
+        Assert.Equal(soupKitchenEvent.Name, domainEvent.Name);
+        Assert.Equal(soupKitchenEvent.CommunityId, domainEvent.CommunityId);
     }
 
     [Fact]

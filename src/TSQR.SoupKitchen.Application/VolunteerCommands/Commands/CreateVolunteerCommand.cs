@@ -9,7 +9,8 @@ public record CreateVolunteerCommand(
     int CommunityId);
 
 public sealed class CreateVolunteerCommandHandler(
-    IRepository<Event, EventId> events) : IInteractor<CreateVolunteerCommand, Result<VolunteerId>>
+    IRepository<Event, EventId> events,
+    IDomainEventDispatcher dispatcher) : IInteractor<CreateVolunteerCommand, Result<VolunteerId>>
 {
     public async Task<Result<VolunteerId>> ExecuteAsync(CreateVolunteerCommand request, CancellationToken ct = default)
     {
@@ -29,6 +30,7 @@ public sealed class CreateVolunteerCommandHandler(
         var volunteer = addResult.Value;
         events.Update(@event);
         await events.UnitOfWork.SaveChangesAsync(ct);
+        await DomainEventDispatch.DispatchPostCommitAsync(@event, dispatcher, ct);
         return volunteer.Id;
     }
 }

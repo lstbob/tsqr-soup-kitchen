@@ -75,6 +75,7 @@ public sealed class EventRepository(
             eventMapping.InsertSql,
             eventMapping.ToInsertParameters(entity));
         entity.SetAssignedId(new EventId(id));
+        entity.MarkCreated();
 
         PersistChildren(entity);
     }

@@ -14,7 +14,8 @@ public class ChildCommandHandlerTests
     public async Task CreateGuest_AddsGuestToEventAggregate()
     {
         var repository = new FakeEventRepository(NewEvent());
-        var handler = new CreateGuestCommandHandler(repository);
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateGuestCommandHandler(repository, dispatcher);
 
         var result = await handler.ExecuteAsync(
             new CreateGuestCommand(EventId: 5, "Ada", null, GuestCount: 2, CommunityId: 4));
@@ -23,13 +24,15 @@ public class ChildCommandHandlerTests
         Assert.Equal(1, repository.UpdateCalls);
         Assert.Single(repository.Event!.Guests);
         Assert.Equal(1, repository.UnitOfWork.SaveCalls);
+        Assert.IsType<GuestRegisteredDomainEvent>(Assert.Single(dispatcher.PostCommitDispatched));
     }
 
     [Fact]
     public async Task CreateMeal_AddsMealToEventAggregate()
     {
         var repository = new FakeEventRepository(NewEvent());
-        var handler = new CreateMealCommandHandler(repository);
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateMealCommandHandler(repository, dispatcher);
 
         var result = await handler.ExecuteAsync(
             new CreateMealCommand(EventId: 5, "Soup", "Warm soup", Category: 1, QuantityNeeded: 20, QuantityPrepared: 5, CommunityId: 4));
@@ -37,13 +40,15 @@ public class ChildCommandHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal(1, repository.UpdateCalls);
         Assert.Single(repository.Event!.Meals);
+        Assert.IsType<MealAddedDomainEvent>(Assert.Single(dispatcher.PostCommitDispatched));
     }
 
     [Fact]
     public async Task CreateVolunteer_AddsVolunteerToEventAggregate()
     {
         var repository = new FakeEventRepository(NewEvent());
-        var handler = new CreateVolunteerCommandHandler(repository);
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateVolunteerCommandHandler(repository, dispatcher);
 
         var result = await handler.ExecuteAsync(
             new CreateVolunteerCommand(EventId: 5, MemberId: 42, Role: 1, HoursScheduled: 4.5m, Notes: null, CommunityId: 4));
@@ -51,13 +56,36 @@ public class ChildCommandHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal(1, repository.UpdateCalls);
         Assert.Single(repository.Event!.Volunteers);
+        Assert.IsType<VolunteerSignedUpDomainEvent>(Assert.Single(dispatcher.PostCommitDispatched));
+    }
+
+    [Fact]
+    public async Task CreateVolunteer_DuplicateMember_ReturnsValidationErrorWithoutSaving()
+    {
+        var eventAggregate = NewEvent();
+        eventAggregate.AddVolunteer(42, VolunteerRole.Cook, 4.5m, null, 4);
+        var repository = new FakeEventRepository(eventAggregate);
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateVolunteerCommandHandler(repository, dispatcher);
+
+        var result = await handler.ExecuteAsync(
+            new CreateVolunteerCommand(EventId: 5, MemberId: 42, Role: 2, HoursScheduled: 2m, Notes: null, CommunityId: 4));
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("memberId", error.Code);
+        Assert.Equal(0, repository.UpdateCalls);
+        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
+        Assert.Single(repository.Event!.Volunteers);
+        Assert.Empty(dispatcher.PostCommitDispatched);
     }
 
     [Fact]
     public async Task CreateDonation_AddsDonationToEventAggregate()
     {
         var repository = new FakeEventRepository(NewEvent());
-        var handler = new CreateDonationCommandHandler(repository);
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateDonationCommandHandler(repository, dispatcher);
 
         var result = await handler.ExecuteAsync(
             new CreateDonationCommand(EventId: 5, "Grace", "Bread", Quantity: 6, Notes: null, CommunityId: 4));
@@ -65,13 +93,15 @@ public class ChildCommandHandlerTests
         Assert.True(result.IsSuccess);
         Assert.Equal(1, repository.UpdateCalls);
         Assert.Single(repository.Event!.Donations);
+        Assert.IsType<DonationReceivedDomainEvent>(Assert.Single(dispatcher.PostCommitDispatched));
     }
 
     [Fact]
     public async Task CreateGuest_MissingEvent_ReturnsNotFoundWithoutSaving()
     {
         var repository = new FakeEventRepository(null);
-        var handler = new CreateGuestCommandHandler(repository);
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateGuestCommandHandler(repository, dispatcher);
 
         var result = await handler.ExecuteAsync(
             new CreateGuestCommand(EventId: 999, "Ada", null, GuestCount: 2, CommunityId: 4));
@@ -81,6 +111,7 @@ public class ChildCommandHandlerTests
         Assert.Equal("EventNotFound", error.Code);
         Assert.Equal(0, repository.UpdateCalls);
         Assert.Equal(0, repository.UnitOfWork.SaveCalls);
+        Assert.Empty(dispatcher.PostCommitDispatched);
     }
 
     private static Event NewEvent()
@@ -119,10 +150,10 @@ public class ChildCommandHandlerTests
     {
         public int SaveCalls { get; private set; }
 
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             SaveCalls++;
-            return Task.FromResult(1);
+            return Task.CompletedTask;
         }
     }
 }
