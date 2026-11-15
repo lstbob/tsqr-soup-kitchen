@@ -13,7 +13,7 @@ public class EventCommandHandlerTests
     {
         var uow = new FakeUnitOfWork();
         var repository = new FakeRepository<Event, EventId>(uow);
-        var handler = new CreateEventCommandHandler(repository);
+        var handler = new CreateEventCommandHandler(repository, new RecordingDomainEventDispatcher());
         var eventDate = new DateTime(2027, 3, 1, 17, 30, 0, DateTimeKind.Utc);
 
         var result = await handler.ExecuteAsync(new CreateEventCommand(
@@ -40,7 +40,7 @@ public class EventCommandHandlerTests
     {
         var uow = new FakeUnitOfWork();
         var repository = new FakeRepository<Event, EventId>(uow);
-        var handler = new CreateEventCommandHandler(repository);
+        var handler = new CreateEventCommandHandler(repository, new RecordingDomainEventDispatcher());
 
         var result = await handler.ExecuteAsync(new CreateEventCommand(
             " ",
@@ -149,10 +149,10 @@ public class EventCommandHandlerTests
     {
         public int SaveCount { get; private set; }
 
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             SaveCount++;
-            return Task.FromResult(1);
+            return Task.CompletedTask;
         }
     }
 }

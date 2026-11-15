@@ -1,3 +1,4 @@
+using TSQR.Common.Events;
 using TSQR.Common.WebApi;
 using TSQR.SoupKitchen.Application;
 using TSQR.SoupKitchen.Infrastructure.Dapper;
@@ -21,6 +22,7 @@ var connectionString =
 
 builder.Services.AddScoped<ISqlUnitOfWork>(_ => new DapperUnitOfWork(connectionString));
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ISqlUnitOfWork>());
+builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
 // Register mappings
 builder.Services.AddSingleton<ISqlEntityMapping<Event>, EventMapping>();
