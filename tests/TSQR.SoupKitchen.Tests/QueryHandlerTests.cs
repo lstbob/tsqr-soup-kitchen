@@ -155,8 +155,8 @@ public sealed class QueryHandlerTests
     {
         public ISqlConnection Connection { get; } = connection;
 
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(0);
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 
     private sealed class FakeSqlConnection : ISqlConnection

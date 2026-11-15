@@ -1,5 +1,3 @@
-using System.Net.Sockets;
-
 namespace TSQR.SoupKitchen.Infrastructure.Dapper;
 
 public sealed class DapperUnitOfWork(string connectionString) : ISqlUnitOfWork, IDisposable
@@ -27,45 +25,22 @@ public sealed class DapperUnitOfWork(string connectionString) : ISqlUnitOfWork, 
         _connectionAdapter = new DapperConnection(_connection, _transaction);
     }
 
-    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        const int maxAttempts = 3;
-        const int delayMs = 100;
+        cancellationToken.ThrowIfCancellationRequested();
 
-        for (int attempt = 1; ; attempt++)
-        {
-            if (_transaction is null)
-                EnsureTransaction();
+        if (_transaction is null)
+            return Task.CompletedTask;
 
-            try
-            {
-                _transaction!.Commit();
-                _transaction.Dispose();
-                _transaction = null;
-                _connectionAdapter = new DapperConnection(_connection, null);
-                return 0;
-            }
-            catch (Exception ex) when (attempt < maxAttempts && IsTransient(ex))
-            {
-                try { _transaction?.Rollback(); } catch { }
-                _transaction?.Dispose();
-                _transaction = null;
-                _connectionAdapter = new DapperConnection(_connection, null);
-                await Task.Delay(delayMs * attempt, cancellationToken);
-                EnsureTransaction();
-            }
-        }
-    }
+        // A failed commit cannot be retried safely here: the commands were
+        // already executed against the transaction that was rolled back.
+        // Surface the failure instead of committing a new, empty transaction.
+        _transaction.Commit();
+        _transaction.Dispose();
+        _transaction = null;
+        _connectionAdapter = new DapperConnection(_connection, null);
 
-    private static bool IsTransient(Exception ex)
-    {
-        if (ex is NpgsqlException npgsql)
-            return npgsql.IsTransient;
-        if (ex is IOException)
-            return true;
-        if (ex is SocketException)
-            return true;
-        return false;
+        return Task.CompletedTask;
     }
 
     public void Dispose()

@@ -10,7 +10,8 @@ public record CreateMealCommand(
     int CommunityId);
 
 public sealed class CreateMealCommandHandler(
-    IRepository<Event, EventId> events) : IInteractor<CreateMealCommand, Result<MealId>>
+    IRepository<Event, EventId> events,
+    IDomainEventDispatcher dispatcher) : IInteractor<CreateMealCommand, Result<MealId>>
 {
     public async Task<Result<MealId>> ExecuteAsync(CreateMealCommand request, CancellationToken ct = default)
     {
@@ -31,6 +32,7 @@ public sealed class CreateMealCommandHandler(
         var meal = addResult.Value;
         events.Update(@event);
         await events.UnitOfWork.SaveChangesAsync(ct);
+        await DomainEventDispatch.DispatchPostCommitAsync(@event, dispatcher, ct);
         return meal.Id;
     }
 }

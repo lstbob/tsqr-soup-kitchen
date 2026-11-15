@@ -123,6 +123,7 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
             return result.Error;
 
         _meals.Add(result.Value);
+        AddDomainEvent(new MealAddedDomainEvent(Id, result.Value.Name, result.Value.Category, result.Value.QuantityNeeded, communityId));
         return result.Value;
     }
 
@@ -139,6 +140,7 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
             return result.Error;
 
         _guests.Add(result.Value);
+        AddDomainEvent(new GuestRegisteredDomainEvent(Id, result.Value.Name, result.Value.GuestCount, communityId));
         return result.Value;
     }
 
@@ -155,11 +157,15 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         if (communityId != CommunityId)
             return new ValidationError(nameof(communityId), "Volunteer community must match the event community.");
 
+        if (_volunteers.Any(v => v.MemberId == memberId && v.Status != VolunteerStatus.Cancelled))
+            return new ValidationError(nameof(memberId), "Member is already signed up for this event.");
+
         var result = Volunteer.Create(Id.Value, memberId, role, hoursScheduled, notes, communityId);
         if (result.IsFailure)
             return result.Error;
 
         _volunteers.Add(result.Value);
+        AddDomainEvent(new VolunteerSignedUpDomainEvent(Id, memberId, role, communityId));
         return result.Value;
     }
 
@@ -181,7 +187,13 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
             return result.Error;
 
         _donations.Add(result.Value);
+        AddDomainEvent(new DonationReceivedDomainEvent(Id, result.Value.DonorName, result.Value.Item, result.Value.Quantity, communityId));
         return result.Value;
+    }
+
+    internal void MarkCreated()
+    {
+        AddDomainEvent(new EventCreatedDomainEvent(Id, Name, CommunityId));
     }
 
     internal void LoadMeals(IEnumerable<Meal> meals)

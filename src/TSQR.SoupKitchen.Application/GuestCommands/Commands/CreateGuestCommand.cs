@@ -8,7 +8,8 @@ public record CreateGuestCommand(
     int CommunityId);
 
 public sealed class CreateGuestCommandHandler(
-    IRepository<Event, EventId> events) : IInteractor<CreateGuestCommand, Result<GuestId>>
+    IRepository<Event, EventId> events,
+    IDomainEventDispatcher dispatcher) : IInteractor<CreateGuestCommand, Result<GuestId>>
 {
     public async Task<Result<GuestId>> ExecuteAsync(CreateGuestCommand request, CancellationToken ct = default)
     {
@@ -27,6 +28,7 @@ public sealed class CreateGuestCommandHandler(
         var guest = addResult.Value;
         events.Update(@event);
         await events.UnitOfWork.SaveChangesAsync(ct);
+        await DomainEventDispatch.DispatchPostCommitAsync(@event, dispatcher, ct);
         return guest.Id;
     }
 }
