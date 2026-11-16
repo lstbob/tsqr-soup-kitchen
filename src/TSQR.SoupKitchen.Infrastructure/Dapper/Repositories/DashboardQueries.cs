@@ -10,11 +10,11 @@ public sealed class DashboardQueries(ISqlUnitOfWork uow) : IDashboardQueries
 
         var connection = uow.Connection;
 
-        var totalEvents = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Events");
-        var upcomingEvents = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Events WHERE Status = 1 OR Status = 2");
-        var totalVolunteers = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Volunteers");
-        var totalDonations = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Donations");
-        var totalGuests = await connection.ExecuteScalarAsync<int>("SELECT COALESCE(SUM(GuestCount), 0) FROM Guests");
+        var totalEvents = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Events WHERE DeletedAt IS NULL");
+        var upcomingEvents = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Events WHERE DeletedAt IS NULL AND (Status = 1 OR Status = 2)");
+        var totalVolunteers = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Volunteers WHERE DeletedAt IS NULL");
+        var totalDonations = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Donations WHERE DeletedAt IS NULL");
+        var totalGuests = await connection.ExecuteScalarAsync<int>("SELECT COALESCE(SUM(GuestCount), 0) FROM Guests WHERE DeletedAt IS NULL");
 
         return new DashboardStatsData(totalEvents, upcomingEvents, totalVolunteers, totalDonations, totalGuests);
     }

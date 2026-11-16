@@ -19,7 +19,7 @@ public sealed class EventRepository(
 
         var meals = new List<Meal>();
         var mealIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Meals WHERE EventId = @EventId",
+            "SELECT Id FROM Meals WHERE EventId = @EventId AND DeletedAt IS NULL",
             new { EventId = id.Value });
         foreach (var mealId in mealIds)
         {
@@ -30,7 +30,7 @@ public sealed class EventRepository(
 
         var guests = new List<Guest>();
         var guestIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Guests WHERE EventId = @EventId",
+            "SELECT Id FROM Guests WHERE EventId = @EventId AND DeletedAt IS NULL",
             new { EventId = id.Value });
         foreach (var guestId in guestIds)
         {
@@ -41,7 +41,7 @@ public sealed class EventRepository(
 
         var volunteers = new List<Volunteer>();
         var volunteerIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Volunteers WHERE EventId = @EventId",
+            "SELECT Id FROM Volunteers WHERE EventId = @EventId AND DeletedAt IS NULL",
             new { EventId = id.Value });
         foreach (var volunteerId in volunteerIds)
         {
@@ -52,7 +52,7 @@ public sealed class EventRepository(
 
         var donations = new List<Donation>();
         var donationIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Donations WHERE EventId = @EventId",
+            "SELECT Id FROM Donations WHERE EventId = @EventId AND DeletedAt IS NULL",
             new { EventId = id.Value });
         foreach (var donationId in donationIds)
         {
@@ -75,6 +75,7 @@ public sealed class EventRepository(
             eventMapping.InsertSql,
             eventMapping.ToInsertParameters(entity));
         entity.SetAssignedId(new EventId(id));
+        entity.SetRowVersion(eventMapping.GetRowVersion(uow.Connection, id));
         entity.MarkCreated();
 
         PersistChildren(entity);
@@ -82,80 +83,84 @@ public sealed class EventRepository(
 
     public void Update(Event entity)
     {
-        uow.Connection.Execute(eventMapping.UpdateSql, eventMapping.ToUpdateParameters(entity));
+        var newRowVersion = uow.Connection.ExecuteScalar<long>(
+            eventMapping.UpdateSql,
+            eventMapping.ToUpdateParameters(entity));
+
+        if (newRowVersion == 0)
+            throw new ConcurrencyConflictException(eventMapping.TableName);
+
+        entity.SetRowVersion(newRowVersion);
         PersistChildren(entity);
     }
 
     public void Delete(Event entity)
     {
+        const string deletedBy = "system";
+
+        var affected = uow.Connection.Execute(
+            eventMapping.DeleteSql,
+            eventMapping.ToDeleteParameters(entity, deletedBy));
+
+        if (affected == 0)
+            throw new ConcurrencyConflictException(eventMapping.TableName);
+
         var eventId = entity.Id.Value;
-        uow.Connection.Execute("DELETE FROM Meals WHERE EventId = @EventId", new { EventId = eventId });
-        uow.Connection.Execute("DELETE FROM Guests WHERE EventId = @EventId", new { EventId = eventId });
-        uow.Connection.Execute("DELETE FROM Volunteers WHERE EventId = @EventId", new { EventId = eventId });
-        uow.Connection.Execute("DELETE FROM Donations WHERE EventId = @EventId", new { EventId = eventId });
-        uow.Connection.Execute(eventMapping.DeleteSql, new { Id = eventId });
+        var childParameters = new { EventId = eventId, DeletedBy = deletedBy };
+
+        uow.Connection.Execute(
+            "UPDATE Meals SET DeletedAt = NOW(), DeletedBy = @DeletedBy WHERE EventId = @EventId AND DeletedAt IS NULL",
+            childParameters);
+        uow.Connection.Execute(
+            "UPDATE Guests SET DeletedAt = NOW(), DeletedBy = @DeletedBy WHERE EventId = @EventId AND DeletedAt IS NULL",
+            childParameters);
+        uow.Connection.Execute(
+            "UPDATE Volunteers SET DeletedAt = NOW(), DeletedBy = @DeletedBy WHERE EventId = @EventId AND DeletedAt IS NULL",
+            childParameters);
+        uow.Connection.Execute(
+            "UPDATE Donations SET DeletedAt = NOW(), DeletedBy = @DeletedBy WHERE EventId = @EventId AND DeletedAt IS NULL",
+            childParameters);
     }
 
     private void PersistChildren(Event entity)
     {
         foreach (var meal in entity.Meals)
-        {
-            if (meal.Id.Value == 0)
-            {
-                var id = uow.Connection.ExecuteScalar<int>(
-                    mealMapping.InsertSql,
-                    mealMapping.ToInsertParameters(meal));
-                meal.SetAssignedId(new MealId(id));
-            }
-            else
-            {
-                uow.Connection.Execute(mealMapping.UpdateSql, mealMapping.ToUpdateParameters(meal));
-            }
-        }
+            PersistChild<Meal, MealId>(meal, mealMapping);
 
         foreach (var guest in entity.Guests)
-        {
-            if (guest.Id.Value == 0)
-            {
-                var id = uow.Connection.ExecuteScalar<int>(
-                    guestMapping.InsertSql,
-                    guestMapping.ToInsertParameters(guest));
-                guest.SetAssignedId(new GuestId(id));
-            }
-            else
-            {
-                uow.Connection.Execute(guestMapping.UpdateSql, guestMapping.ToUpdateParameters(guest));
-            }
-        }
+            PersistChild<Guest, GuestId>(guest, guestMapping);
 
         foreach (var volunteer in entity.Volunteers)
-        {
-            if (volunteer.Id.Value == 0)
-            {
-                var id = uow.Connection.ExecuteScalar<int>(
-                    volunteerMapping.InsertSql,
-                    volunteerMapping.ToInsertParameters(volunteer));
-                volunteer.SetAssignedId(new VolunteerId(id));
-            }
-            else
-            {
-                uow.Connection.Execute(volunteerMapping.UpdateSql, volunteerMapping.ToUpdateParameters(volunteer));
-            }
-        }
+            PersistChild<Volunteer, VolunteerId>(volunteer, volunteerMapping);
 
         foreach (var donation in entity.Donations)
+            PersistChild<Donation, DonationId>(donation, donationMapping);
+    }
+
+    private void PersistChild<TEntity, TId>(
+        TEntity entity,
+        ISqlEntityMapping<TEntity> mapping)
+        where TEntity : Entity<TId>
+        where TId : ValueObject
+    {
+        var idValue = (int)((dynamic)entity.Id!).Value;
+        if (idValue == 0)
         {
-            if (donation.Id.Value == 0)
-            {
-                var id = uow.Connection.ExecuteScalar<int>(
-                    donationMapping.InsertSql,
-                    donationMapping.ToInsertParameters(donation));
-                donation.SetAssignedId(new DonationId(id));
-            }
-            else
-            {
-                uow.Connection.Execute(donationMapping.UpdateSql, donationMapping.ToUpdateParameters(donation));
-            }
+            var id = uow.Connection.ExecuteScalar<int>(
+                mapping.InsertSql,
+                mapping.ToInsertParameters(entity));
+            entity.SetAssignedId((TId)Activator.CreateInstance(typeof(TId), [id])!);
+            entity.SetRowVersion(mapping.GetRowVersion(uow.Connection, id));
+            return;
         }
+
+        var newRowVersion = uow.Connection.ExecuteScalar<long>(
+            mapping.UpdateSql,
+            mapping.ToUpdateParameters(entity));
+
+        if (newRowVersion == 0)
+            throw new ConcurrencyConflictException(mapping.TableName);
+
+        entity.SetRowVersion(newRowVersion);
     }
 }

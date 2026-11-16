@@ -24,17 +24,30 @@ public class SqlRepository<TEntity, TId>(ISqlUnitOfWork uow, ISqlEntityMapping<T
             mapping.InsertSql,
             mapping.ToInsertParameters(entity));
         entity.SetAssignedId((TId)Activator.CreateInstance(typeof(TId), [id])!);
+        entity.SetRowVersion(mapping.GetRowVersion(db, id));
     }
 
     public virtual void Update(TEntity entity)
     {
         var db = uow.Connection;
-        db.Execute(mapping.UpdateSql, mapping.ToUpdateParameters(entity));
+        var newRowVersion = db.ExecuteScalar<long>(
+            mapping.UpdateSql,
+            mapping.ToUpdateParameters(entity));
+
+        if (newRowVersion == 0)
+            throw new ConcurrencyConflictException(mapping.TableName);
+
+        entity.SetRowVersion(newRowVersion);
     }
 
     public virtual void Delete(TEntity entity)
     {
         var db = uow.Connection;
-        db.Execute(mapping.DeleteSql, new { Id = entity.Id });
+        var affectedRows = db.Execute(
+            mapping.DeleteSql,
+            mapping.ToDeleteParameters(entity, "system"));
+
+        if (affectedRows == 0)
+            throw new ConcurrencyConflictException(mapping.TableName);
     }
 }

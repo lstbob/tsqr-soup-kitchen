@@ -15,6 +15,7 @@ public sealed class GetDonationsHandler(ISqlUnitOfWork uow)
 
         var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
         var filter = new QueryFilterBuilder()
+            .AddRaw("d.DeletedAt IS NULL")
             .Add("d.EventId = @EventId", "EventId", request.EventId)
             .Build();
         filter.Parameters.Add("PageSize", pageSize);

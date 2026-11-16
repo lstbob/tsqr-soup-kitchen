@@ -9,6 +9,12 @@ internal sealed class QueryFilterBuilder
     private readonly List<string> _clauses = [];
     private readonly DynamicParameters _parameters = new();
 
+    public QueryFilterBuilder AddRaw(string clause)
+    {
+        _clauses.Add(clause);
+        return this;
+    }
+
     public QueryFilterBuilder Add(string clause, string parameterName, object? value)
     {
         if (value is null)
