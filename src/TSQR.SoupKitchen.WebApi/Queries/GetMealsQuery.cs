@@ -15,6 +15,7 @@ public sealed class GetMealsHandler(ISqlUnitOfWork uow)
 
         var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
         var filter = new QueryFilterBuilder()
+            .AddRaw("m.DeletedAt IS NULL")
             .Add("m.EventId = @EventId", "EventId", request.EventId)
             .Add("m.Category = @Category", "Category", request.Category)
             .Build();
