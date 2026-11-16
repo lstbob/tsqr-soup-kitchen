@@ -15,6 +15,7 @@ public sealed class GetVolunteersHandler(ISqlUnitOfWork uow)
 
         var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
         var filter = new QueryFilterBuilder()
+            .AddRaw("v.DeletedAt IS NULL")
             .Add("v.EventId = @EventId", "EventId", request.EventId)
             .Add("v.Role = @Role", "Role", request.Role)
             .Build();

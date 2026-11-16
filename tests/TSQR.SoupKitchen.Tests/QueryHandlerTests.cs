@@ -26,7 +26,7 @@ public sealed class QueryHandlerTests
 
         var countCall = connection.Calls[0];
         var dataCall = connection.Calls[1];
-        Assert.Contains("WHERE m.EventId = @EventId AND m.Category = @Category", countCall.Sql);
+        Assert.Contains("WHERE m.DeletedAt IS NULL AND m.EventId = @EventId AND m.Category = @Category", countCall.Sql);
         Assert.Contains("LIMIT @PageSize OFFSET @Offset", dataCall.Sql);
         Assert.Equal(5, ReadParameter<int?>(dataCall.Parameters!, "EventId"));
         Assert.Equal(1, ReadParameter<int?>(dataCall.Parameters!, "Category"));
@@ -45,7 +45,7 @@ public sealed class QueryHandlerTests
 
         Assert.Equal(1, result.Page);
         Assert.Equal(100, result.PageSize);
-        Assert.DoesNotContain("WHERE", connection.Calls[0].Sql);
+        Assert.Contains("WHERE m.DeletedAt IS NULL", connection.Calls[0].Sql);
         Assert.Equal(100, ReadParameter<int?>(connection.Calls[1].Parameters!, "PageSize"));
         Assert.Equal(0, ReadParameter<int?>(connection.Calls[1].Parameters!, "Offset"));
     }
@@ -63,7 +63,7 @@ public sealed class QueryHandlerTests
         var result = await handler.ExecuteAsync(new GetVolunteersQuery(5, 1, 1, 20), default);
 
         Assert.Same(volunteer, Assert.Single(result.Items));
-        Assert.Contains("WHERE v.EventId = @EventId AND v.Role = @Role", connection.Calls[0].Sql);
+        Assert.Contains("WHERE v.DeletedAt IS NULL AND v.EventId = @EventId AND v.Role = @Role", connection.Calls[0].Sql);
         Assert.Equal(5, ReadParameter<int?>(connection.Calls[0].Parameters!, "EventId"));
         Assert.Equal(1, ReadParameter<int?>(connection.Calls[0].Parameters!, "Role"));
     }
@@ -87,19 +87,25 @@ public sealed class QueryHandlerTests
             .ExecuteAsync(new GetEventByIdQuery(3), default);
 
         Assert.Same(item, Assert.Single(listed.Items));
-        Assert.Contains("WHERE e.Status = @Status", listConnection.Calls[0].Sql);
+        Assert.Contains("WHERE e.DeletedAt IS NULL AND e.Status = @Status", listConnection.Calls[0].Sql);
         Assert.Equal(2, ReadParameter<int?>(listConnection.Calls[0].Parameters!, "Status"));
         Assert.Same(detail, found);
-        Assert.Contains("WHERE e.Id = @Id", detailConnection.LastCall.Sql);
+        Assert.Contains("WHERE e.Id = @Id AND e.DeletedAt IS NULL", detailConnection.LastCall.Sql);
         Assert.Equal(3, ReadParameter<int?>(detailConnection.LastCall.Parameters!, "Id"));
 
         var listSql = listConnection.Calls[1].Sql;
         Assert.Contains("::int AS TotalGuests", listSql);
         Assert.Contains("::int AS TotalMeals", listSql);
         Assert.Contains("::int AS TotalVolunteers", listSql);
+        Assert.Contains("g.DeletedAt IS NULL", listSql);
+        Assert.Contains("m.DeletedAt IS NULL", listSql);
+        Assert.Contains("v.DeletedAt IS NULL", listSql);
         Assert.Contains("::int AS TotalGuests", detailConnection.LastCall.Sql);
         Assert.Contains("::int AS TotalMeals", detailConnection.LastCall.Sql);
         Assert.Contains("::int AS TotalVolunteers", detailConnection.LastCall.Sql);
+        Assert.Contains("g.DeletedAt IS NULL", detailConnection.LastCall.Sql);
+        Assert.Contains("m.DeletedAt IS NULL", detailConnection.LastCall.Sql);
+        Assert.Contains("v.DeletedAt IS NULL", detailConnection.LastCall.Sql);
     }
 
     [Fact]
@@ -121,8 +127,8 @@ public sealed class QueryHandlerTests
 
         Assert.Same(guest, Assert.Single(guests.Items));
         Assert.Same(donation, Assert.Single(donations.Items));
-        Assert.Contains("WHERE g.EventId = @EventId", guestConnection.Calls[0].Sql);
-        Assert.Contains("WHERE d.EventId = @EventId", donationConnection.Calls[0].Sql);
+        Assert.Contains("WHERE g.DeletedAt IS NULL AND g.EventId = @EventId", guestConnection.Calls[0].Sql);
+        Assert.Contains("WHERE d.DeletedAt IS NULL AND d.EventId = @EventId", donationConnection.Calls[0].Sql);
         Assert.Equal(5, ReadParameter<int?>(guestConnection.Calls[0].Parameters!, "EventId"));
         Assert.Equal(5, ReadParameter<int?>(donationConnection.Calls[0].Parameters!, "EventId"));
     }
@@ -143,7 +149,11 @@ public sealed class QueryHandlerTests
         Assert.Equal(21, stats.TotalDonations);
         Assert.Equal(47, stats.TotalGuests);
         Assert.Equal(5, connection.Calls.Count);
-        Assert.All(connection.Calls, call => Assert.Contains("SELECT", call.Sql));
+        Assert.All(connection.Calls, call =>
+        {
+            Assert.Contains("SELECT", call.Sql);
+            Assert.Contains("DeletedAt IS NULL", call.Sql);
+        });
     }
 
     private static T? ReadParameter<T>(object parameters, string name) =>

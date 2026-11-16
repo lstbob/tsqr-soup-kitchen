@@ -15,6 +15,7 @@ public sealed class GetGuestsHandler(ISqlUnitOfWork uow)
 
         var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
         var filter = new QueryFilterBuilder()
+            .AddRaw("g.DeletedAt IS NULL")
             .Add("g.EventId = @EventId", "EventId", request.EventId)
             .Build();
         filter.Parameters.Add("PageSize", pageSize);
