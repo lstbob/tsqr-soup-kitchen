@@ -8,7 +8,7 @@ using TSQR.SoupKitchen.WebApi.Queries;
 namespace TSQR.SoupKitchen.WebApi.Controllers;
 
 [ApiController]
-[AllowAnonymous]
+[Authorize]
 [Route("api/donations")]
 public sealed class DonationsReadController(
     IInteractor<GetDonationsQuery, PagedResult<DonationListItem>> getDonations
