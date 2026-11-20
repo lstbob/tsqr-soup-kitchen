@@ -12,7 +12,7 @@ namespace TSQR.SoupKitchen.WebApi.Controllers;
 [Route("api/guests")]
 public sealed class GuestsReadController(
     IInteractor<GetGuestsQuery, PagedResult<GuestListItem>> getGuests
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpGet]
     public async Task<PagedResult<GuestListItem>> GetGuests(
@@ -20,7 +20,8 @@ public sealed class GuestsReadController(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
-        return await getGuests.ExecuteAsync(new GetGuestsQuery(eventId, page, pageSize));
+        return await getGuests.ExecuteAsync(
+            new GetGuestsQuery(CommunityId, eventId, page, pageSize));
     }
 }
 
@@ -29,13 +30,18 @@ public sealed class GuestsReadController(
 [Authorize]
 public sealed class GuestsCommandController(
     IInteractor<CreateGuestCommand, Result<GuestId>> createGuest
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateGuestRequest request)
     {
         var result = await createGuest.ExecuteAsync(
-            new CreateGuestCommand(request.EventId, request.Name, request.ContactInfo, request.GuestCount, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
+            new CreateGuestCommand(
+                request.EventId,
+                request.Name,
+                request.ContactInfo,
+                request.GuestCount,
+                CommunityId));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to register guest"));
         return Ok(new { id = ((GuestId)result.Value!).Value });

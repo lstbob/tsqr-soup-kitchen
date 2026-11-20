@@ -17,10 +17,12 @@ public sealed class EventRepository(
         if (@event is null)
             return null;
 
+        var communityId = @event.CommunityId;
+
         var meals = new List<Meal>();
         var mealIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Meals WHERE EventId = @EventId AND DeletedAt IS NULL",
-            new { EventId = id.Value });
+            "SELECT Id FROM Meals WHERE EventId = @EventId AND CommunityId = @CommunityId AND DeletedAt IS NULL",
+            new { EventId = id.Value, CommunityId = communityId });
         foreach (var mealId in mealIds)
         {
             var meal = await mealMapping.GetByIdAsync(uow.Connection, mealId);
@@ -30,8 +32,8 @@ public sealed class EventRepository(
 
         var guests = new List<Guest>();
         var guestIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Guests WHERE EventId = @EventId AND DeletedAt IS NULL",
-            new { EventId = id.Value });
+            "SELECT Id FROM Guests WHERE EventId = @EventId AND CommunityId = @CommunityId AND DeletedAt IS NULL",
+            new { EventId = id.Value, CommunityId = communityId });
         foreach (var guestId in guestIds)
         {
             var guest = await guestMapping.GetByIdAsync(uow.Connection, guestId);
@@ -41,8 +43,8 @@ public sealed class EventRepository(
 
         var volunteers = new List<Volunteer>();
         var volunteerIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Volunteers WHERE EventId = @EventId AND DeletedAt IS NULL",
-            new { EventId = id.Value });
+            "SELECT Id FROM Volunteers WHERE EventId = @EventId AND CommunityId = @CommunityId AND DeletedAt IS NULL",
+            new { EventId = id.Value, CommunityId = communityId });
         foreach (var volunteerId in volunteerIds)
         {
             var volunteer = await volunteerMapping.GetByIdAsync(uow.Connection, volunteerId);
@@ -52,8 +54,8 @@ public sealed class EventRepository(
 
         var donations = new List<Donation>();
         var donationIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Donations WHERE EventId = @EventId AND DeletedAt IS NULL",
-            new { EventId = id.Value });
+            "SELECT Id FROM Donations WHERE EventId = @EventId AND CommunityId = @CommunityId AND DeletedAt IS NULL",
+            new { EventId = id.Value, CommunityId = communityId });
         foreach (var donationId in donationIds)
         {
             var donation = await donationMapping.GetByIdAsync(uow.Connection, donationId);

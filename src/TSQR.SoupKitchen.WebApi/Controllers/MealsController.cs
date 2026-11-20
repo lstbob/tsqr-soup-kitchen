@@ -8,11 +8,11 @@ using TSQR.SoupKitchen.WebApi.Queries;
 namespace TSQR.SoupKitchen.WebApi.Controllers;
 
 [ApiController]
-[AllowAnonymous]
+[Authorize]
 [Route("api/meals")]
 public sealed class MealsReadController(
     IInteractor<GetMealsQuery, PagedResult<MealListItem>> getMeals
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpGet]
     public async Task<PagedResult<MealListItem>> GetMeals(
@@ -21,7 +21,8 @@ public sealed class MealsReadController(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
-        return await getMeals.ExecuteAsync(new GetMealsQuery(eventId, category, page, pageSize));
+        return await getMeals.ExecuteAsync(
+            new GetMealsQuery(CommunityId, eventId, category, page, pageSize));
     }
 }
 
@@ -30,13 +31,20 @@ public sealed class MealsReadController(
 [Authorize]
 public sealed class MealsCommandController(
     IInteractor<CreateMealCommand, Result<MealId>> createMeal
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateMealRequest request)
     {
         var result = await createMeal.ExecuteAsync(
-            new CreateMealCommand(request.EventId, request.Name, request.Description, request.Category, request.QuantityNeeded, request.QuantityPrepared, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
+            new CreateMealCommand(
+                request.EventId,
+                request.Name,
+                request.Description,
+                request.Category,
+                request.QuantityNeeded,
+                request.QuantityPrepared,
+                CommunityId));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to create meal"));
         return Ok(new { id = ((MealId)result.Value!).Value });

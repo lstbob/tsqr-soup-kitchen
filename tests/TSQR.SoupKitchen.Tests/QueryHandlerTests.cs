@@ -9,7 +9,7 @@ namespace TSQR.SoupKitchen.Tests;
 public sealed class QueryHandlerTests
 {
     [Fact]
-    public async Task GetMeals_AppliesFiltersAndPaging()
+    public async Task GetMeals_AppliesCommunityFiltersAndPaging()
     {
         var meal = new MealListItem(
             1, 5, "Community Dinner", "Soup", "Warm soup", 1, "Soup", 40, 20);
@@ -17,7 +17,7 @@ public sealed class QueryHandlerTests
         connection.ScalarResults.Enqueue(1);
         var handler = new GetMealsHandler(new FakeSqlUnitOfWork(connection));
 
-        var result = await handler.ExecuteAsync(new GetMealsQuery(5, 1, 2, 10), default);
+        var result = await handler.ExecuteAsync(new GetMealsQuery(3, 5, 1, 2, 10), default);
 
         Assert.Equal(1, result.TotalCount);
         Assert.Equal(2, result.Page);
@@ -26,8 +26,12 @@ public sealed class QueryHandlerTests
 
         var countCall = connection.Calls[0];
         var dataCall = connection.Calls[1];
-        Assert.Contains("WHERE m.DeletedAt IS NULL AND m.EventId = @EventId AND m.Category = @Category", countCall.Sql);
+        Assert.Contains("m.CommunityId = @CommunityId", countCall.Sql);
+        Assert.Contains("m.EventId = @EventId", countCall.Sql);
+        Assert.Contains("m.Category = @Category", countCall.Sql);
+        Assert.Contains("JOIN Events e ON e.Id = m.EventId AND e.CommunityId = @CommunityId", dataCall.Sql);
         Assert.Contains("LIMIT @PageSize OFFSET @Offset", dataCall.Sql);
+        Assert.Equal(3, ReadParameter<int>(dataCall.Parameters!, "CommunityId"));
         Assert.Equal(5, ReadParameter<int?>(dataCall.Parameters!, "EventId"));
         Assert.Equal(1, ReadParameter<int?>(dataCall.Parameters!, "Category"));
         Assert.Equal(10, ReadParameter<int?>(dataCall.Parameters!, "PageSize"));
@@ -41,17 +45,18 @@ public sealed class QueryHandlerTests
         connection.ScalarResults.Enqueue(0);
         var handler = new GetMealsHandler(new FakeSqlUnitOfWork(connection));
 
-        var result = await handler.ExecuteAsync(new GetMealsQuery(null, null, -3, 500), default);
+        var result = await handler.ExecuteAsync(new GetMealsQuery(3, null, null, -3, 500), default);
 
         Assert.Equal(1, result.Page);
         Assert.Equal(100, result.PageSize);
-        Assert.Contains("WHERE m.DeletedAt IS NULL", connection.Calls[0].Sql);
+        Assert.Contains("WHERE m.DeletedAt IS NULL AND m.CommunityId = @CommunityId", connection.Calls[0].Sql);
+        Assert.Equal(3, ReadParameter<int>(connection.Calls[0].Parameters!, "CommunityId"));
         Assert.Equal(100, ReadParameter<int?>(connection.Calls[1].Parameters!, "PageSize"));
         Assert.Equal(0, ReadParameter<int?>(connection.Calls[1].Parameters!, "Offset"));
     }
 
     [Fact]
-    public async Task GetVolunteers_AppliesFilters()
+    public async Task GetVolunteers_AppliesCommunityAndRoleFilters()
     {
         var volunteer = new VolunteerListItem(
             2, 5, "Community Dinner", 9, "Member #9", 1, "Cook",
@@ -60,16 +65,19 @@ public sealed class QueryHandlerTests
         connection.ScalarResults.Enqueue(1);
         var handler = new GetVolunteersHandler(new FakeSqlUnitOfWork(connection));
 
-        var result = await handler.ExecuteAsync(new GetVolunteersQuery(5, 1, 1, 20), default);
+        var result = await handler.ExecuteAsync(new GetVolunteersQuery(3, 5, 1, 1, 20), default);
 
         Assert.Same(volunteer, Assert.Single(result.Items));
-        Assert.Contains("WHERE v.DeletedAt IS NULL AND v.EventId = @EventId AND v.Role = @Role", connection.Calls[0].Sql);
+        Assert.Contains("v.CommunityId = @CommunityId", connection.Calls[0].Sql);
+        Assert.Contains("v.EventId = @EventId", connection.Calls[0].Sql);
+        Assert.Contains("v.Role = @Role", connection.Calls[0].Sql);
+        Assert.Equal(3, ReadParameter<int>(connection.Calls[0].Parameters!, "CommunityId"));
         Assert.Equal(5, ReadParameter<int?>(connection.Calls[0].Parameters!, "EventId"));
         Assert.Equal(1, ReadParameter<int?>(connection.Calls[0].Parameters!, "Role"));
     }
 
     [Fact]
-    public async Task GetEvents_AppliesStatusFilterAndReturnsDetail()
+    public async Task GetEvents_AppliesCommunityFilterAndReturnsDetail()
     {
         var item = new EventListItem(
             3, "Community Dinner", "Monthly meal", DateTime.UtcNow,
@@ -82,34 +90,39 @@ public sealed class QueryHandlerTests
         var detailConnection = new FakeSqlConnection { SingleResult = detail };
 
         var listed = await new GetEventsHandler(new FakeSqlUnitOfWork(listConnection))
-            .ExecuteAsync(new GetEventsQuery(2, 1, 20), default);
+            .ExecuteAsync(new GetEventsQuery(3, 2, 1, 20), default);
         var found = await new GetEventByIdHandler(new FakeSqlUnitOfWork(detailConnection))
-            .ExecuteAsync(new GetEventByIdQuery(3), default);
+            .ExecuteAsync(new GetEventByIdQuery(3, 3), default);
 
         Assert.Same(item, Assert.Single(listed.Items));
-        Assert.Contains("WHERE e.DeletedAt IS NULL AND e.Status = @Status", listConnection.Calls[0].Sql);
+        Assert.Contains("e.CommunityId = @CommunityId", listConnection.Calls[0].Sql);
+        Assert.Contains("e.Status = @Status", listConnection.Calls[0].Sql);
+        Assert.Equal(3, ReadParameter<int>(listConnection.Calls[0].Parameters!, "CommunityId"));
         Assert.Equal(2, ReadParameter<int?>(listConnection.Calls[0].Parameters!, "Status"));
         Assert.Same(detail, found);
-        Assert.Contains("WHERE e.Id = @Id AND e.DeletedAt IS NULL", detailConnection.LastCall.Sql);
+        Assert.Contains(
+            "WHERE e.Id = @Id AND e.CommunityId = @CommunityId",
+            detailConnection.LastCall.Sql);
+        Assert.Equal(3, ReadParameter<int>(detailConnection.LastCall.Parameters!, "CommunityId"));
         Assert.Equal(3, ReadParameter<int?>(detailConnection.LastCall.Parameters!, "Id"));
 
-        var listSql = listConnection.Calls[1].Sql;
-        Assert.Contains("::int AS TotalGuests", listSql);
-        Assert.Contains("::int AS TotalMeals", listSql);
-        Assert.Contains("::int AS TotalVolunteers", listSql);
-        Assert.Contains("g.DeletedAt IS NULL", listSql);
-        Assert.Contains("m.DeletedAt IS NULL", listSql);
-        Assert.Contains("v.DeletedAt IS NULL", listSql);
-        Assert.Contains("::int AS TotalGuests", detailConnection.LastCall.Sql);
-        Assert.Contains("::int AS TotalMeals", detailConnection.LastCall.Sql);
-        Assert.Contains("::int AS TotalVolunteers", detailConnection.LastCall.Sql);
-        Assert.Contains("g.DeletedAt IS NULL", detailConnection.LastCall.Sql);
-        Assert.Contains("m.DeletedAt IS NULL", detailConnection.LastCall.Sql);
-        Assert.Contains("v.DeletedAt IS NULL", detailConnection.LastCall.Sql);
+        foreach (var sql in new[]
+        {
+            listConnection.Calls[1].Sql,
+            detailConnection.LastCall.Sql,
+        })
+        {
+            Assert.Contains("::int AS TotalGuests", sql);
+            Assert.Contains("::int AS TotalMeals", sql);
+            Assert.Contains("::int AS TotalVolunteers", sql);
+            Assert.Contains("g.CommunityId = @CommunityId", sql);
+            Assert.Contains("m.CommunityId = @CommunityId", sql);
+            Assert.Contains("v.CommunityId = @CommunityId", sql);
+        }
     }
 
     [Fact]
-    public async Task GetGuestsAndDonations_ApplyEventFilter()
+    public async Task GetGuestsAndDonations_ApplyCommunityAndEventFilters()
     {
         var guest = new GuestListItem(
             4, 5, "Community Dinner", "Ada", "ada@example.com", 2, 2, "Confirmed");
@@ -121,27 +134,31 @@ public sealed class QueryHandlerTests
         donationConnection.ScalarResults.Enqueue(1);
 
         var guests = await new GetGuestsHandler(new FakeSqlUnitOfWork(guestConnection))
-            .ExecuteAsync(new GetGuestsQuery(5, 1, 20), default);
+            .ExecuteAsync(new GetGuestsQuery(3, 5, 1, 20), default);
         var donations = await new GetDonationsHandler(new FakeSqlUnitOfWork(donationConnection))
-            .ExecuteAsync(new GetDonationsQuery(5, 1, 20), default);
+            .ExecuteAsync(new GetDonationsQuery(3, 5, 1, 20), default);
 
         Assert.Same(guest, Assert.Single(guests.Items));
         Assert.Same(donation, Assert.Single(donations.Items));
-        Assert.Contains("WHERE g.DeletedAt IS NULL AND g.EventId = @EventId", guestConnection.Calls[0].Sql);
-        Assert.Contains("WHERE d.DeletedAt IS NULL AND d.EventId = @EventId", donationConnection.Calls[0].Sql);
+        Assert.Contains("g.CommunityId = @CommunityId", guestConnection.Calls[0].Sql);
+        Assert.Contains("g.EventId = @EventId", guestConnection.Calls[0].Sql);
+        Assert.Contains("d.CommunityId = @CommunityId", donationConnection.Calls[0].Sql);
+        Assert.Contains("d.EventId = @EventId", donationConnection.Calls[0].Sql);
+        Assert.Equal(3, ReadParameter<int>(guestConnection.Calls[0].Parameters!, "CommunityId"));
         Assert.Equal(5, ReadParameter<int?>(guestConnection.Calls[0].Parameters!, "EventId"));
+        Assert.Equal(3, ReadParameter<int>(donationConnection.Calls[0].Parameters!, "CommunityId"));
         Assert.Equal(5, ReadParameter<int?>(donationConnection.Calls[0].Parameters!, "EventId"));
     }
 
     [Fact]
-    public async Task DashboardQueries_UsesScopedUnitOfWorkConnection()
+    public async Task DashboardQueries_ScopesEveryCountToCommunity()
     {
         var connection = new FakeSqlConnection();
         foreach (var value in new[] { 12, 3, 8, 21, 47 })
             connection.ScalarResults.Enqueue(value);
 
         var stats = await new DashboardQueries(new FakeSqlUnitOfWork(connection))
-            .GetStatsAsync();
+            .GetStatsAsync(3);
 
         Assert.Equal(12, stats.TotalEvents);
         Assert.Equal(3, stats.UpcomingEvents);
@@ -153,6 +170,8 @@ public sealed class QueryHandlerTests
         {
             Assert.Contains("SELECT", call.Sql);
             Assert.Contains("DeletedAt IS NULL", call.Sql);
+            Assert.Contains("CommunityId = @CommunityId", call.Sql);
+            Assert.Equal(3, ReadParameter<int>(call.Parameters!, "CommunityId"));
         });
     }
 

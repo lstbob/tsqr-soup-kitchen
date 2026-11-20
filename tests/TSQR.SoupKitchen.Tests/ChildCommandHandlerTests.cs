@@ -114,6 +114,101 @@ public class ChildCommandHandlerTests
         Assert.Empty(dispatcher.PostCommitDispatched);
     }
 
+    [Fact]
+    public async Task CreateGuest_CrossCommunityEvent_ReturnsNotFoundWithoutSaving()
+    {
+        var repository = new FakeEventRepository(NewEvent());
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateGuestCommandHandler(repository, dispatcher);
+
+        var result = await handler.ExecuteAsync(
+            new CreateGuestCommand(EventId: 5, "Ada", null, GuestCount: 2, CommunityId: 5));
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<NotFoundError>(result.Error);
+        Assert.Equal("EventNotFound", error.Code);
+        Assert.Equal(0, repository.UpdateCalls);
+        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
+        Assert.Empty(repository.Event!.Guests);
+        Assert.Empty(dispatcher.PostCommitDispatched);
+    }
+
+    [Fact]
+    public async Task CreateMeal_CrossCommunityEvent_ReturnsNotFoundWithoutSaving()
+    {
+        var repository = new FakeEventRepository(NewEvent());
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateMealCommandHandler(repository, dispatcher);
+
+        var result = await handler.ExecuteAsync(
+            new CreateMealCommand(
+                EventId: 5,
+                "Soup",
+                "Warm soup",
+                Category: 1,
+                QuantityNeeded: 20,
+                QuantityPrepared: 5,
+                CommunityId: 5));
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<NotFoundError>(result.Error);
+        Assert.Equal("EventNotFound", error.Code);
+        Assert.Equal(0, repository.UpdateCalls);
+        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
+        Assert.Empty(repository.Event!.Meals);
+        Assert.Empty(dispatcher.PostCommitDispatched);
+    }
+
+    [Fact]
+    public async Task CreateVolunteer_CrossCommunityEvent_ReturnsNotFoundWithoutSaving()
+    {
+        var repository = new FakeEventRepository(NewEvent());
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateVolunteerCommandHandler(repository, dispatcher);
+
+        var result = await handler.ExecuteAsync(
+            new CreateVolunteerCommand(
+                EventId: 5,
+                MemberId: 42,
+                Role: 1,
+                HoursScheduled: 4.5m,
+                Notes: null,
+                CommunityId: 5));
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<NotFoundError>(result.Error);
+        Assert.Equal("EventNotFound", error.Code);
+        Assert.Equal(0, repository.UpdateCalls);
+        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
+        Assert.Empty(repository.Event!.Volunteers);
+        Assert.Empty(dispatcher.PostCommitDispatched);
+    }
+
+    [Fact]
+    public async Task CreateDonation_CrossCommunityEvent_ReturnsNotFoundWithoutSaving()
+    {
+        var repository = new FakeEventRepository(NewEvent());
+        var dispatcher = new RecordingDomainEventDispatcher();
+        var handler = new CreateDonationCommandHandler(repository, dispatcher);
+
+        var result = await handler.ExecuteAsync(
+            new CreateDonationCommand(
+                EventId: 5,
+                "Grace",
+                "Bread",
+                Quantity: 6,
+                Notes: null,
+                CommunityId: 5));
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<NotFoundError>(result.Error);
+        Assert.Equal("EventNotFound", error.Code);
+        Assert.Equal(0, repository.UpdateCalls);
+        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
+        Assert.Empty(repository.Event!.Donations);
+        Assert.Empty(dispatcher.PostCommitDispatched);
+    }
+
     private static Event NewEvent()
     {
         var result = Event.Create(
