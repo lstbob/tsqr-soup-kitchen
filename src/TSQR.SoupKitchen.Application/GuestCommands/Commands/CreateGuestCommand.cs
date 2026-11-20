@@ -14,7 +14,7 @@ public sealed class CreateGuestCommandHandler(
     public async Task<Result<GuestId>> ExecuteAsync(CreateGuestCommand request, CancellationToken ct = default)
     {
         var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
-        if (@event is null)
+        if (@event is null || @event.CommunityId != request.CommunityId)
             return new NotFoundError("EventNotFound", "Event not found.");
 
         var addResult = @event.AddGuest(

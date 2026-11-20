@@ -12,7 +12,7 @@ namespace TSQR.SoupKitchen.WebApi.Controllers;
 [Route("api/donations")]
 public sealed class DonationsReadController(
     IInteractor<GetDonationsQuery, PagedResult<DonationListItem>> getDonations
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpGet]
     public async Task<PagedResult<DonationListItem>> GetDonations(
@@ -20,7 +20,8 @@ public sealed class DonationsReadController(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
-        return await getDonations.ExecuteAsync(new GetDonationsQuery(eventId, page, pageSize));
+        return await getDonations.ExecuteAsync(
+            new GetDonationsQuery(CommunityId, eventId, page, pageSize));
     }
 }
 
@@ -29,13 +30,19 @@ public sealed class DonationsReadController(
 [Authorize]
 public sealed class DonationsCommandController(
     IInteractor<CreateDonationCommand, Result<DonationId>> createDonation
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateDonationRequest request)
     {
         var result = await createDonation.ExecuteAsync(
-            new CreateDonationCommand(request.EventId, request.DonorName, request.Item, request.Quantity, request.Notes, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
+            new CreateDonationCommand(
+                request.EventId,
+                request.DonorName,
+                request.Item,
+                request.Quantity,
+                request.Notes,
+                CommunityId));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to record donation"));
         return Ok(new { id = ((DonationId)result.Value!).Value });
