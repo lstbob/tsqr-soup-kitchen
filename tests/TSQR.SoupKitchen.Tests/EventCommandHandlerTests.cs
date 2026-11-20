@@ -106,7 +106,7 @@ public class EventCommandHandlerTests
             Location: "New Hall",
             Status: (int)EventStatus.Active,
             MaxGuests: 100,
-            CommunityId: 8));
+            CommunityId: 1));
 
         Assert.True(result.IsSuccess);
         Assert.Equal("New Name", existing.Name);
@@ -115,9 +115,45 @@ public class EventCommandHandlerTests
         Assert.Equal("New Hall", existing.Location);
         Assert.Equal(EventStatus.Active, existing.Status);
         Assert.Equal(100, existing.MaxGuests);
-        Assert.Equal(8, existing.CommunityId);
+        Assert.Equal(1, existing.CommunityId);
         Assert.Single(repository.Updated);
         Assert.Equal(1, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateEvent_CrossCommunity_ReturnsNotFoundWithoutSaving()
+    {
+        var uow = new FakeUnitOfWork();
+        var repository = new FakeRepository<Event, EventId>(uow);
+        var existingResult = Event.Create(
+            "Old Name",
+            "Old Description",
+            DateTime.UtcNow.AddDays(1),
+            "Old Hall",
+            20,
+            1);
+        Assert.True(existingResult.IsSuccess);
+        var existing = existingResult.Value;
+        repository.Items.Add(existing);
+        var handler = new UpdateEventCommandHandler(repository);
+
+        var result = await handler.ExecuteAsync(new UpdateEventCommand(
+            Id: existing.Id.Value,
+            Name: "Hijacked",
+            Description: "Hijacked",
+            EventDate: DateTime.UtcNow.AddDays(2),
+            Location: "Other Hall",
+            Status: (int)EventStatus.Active,
+            MaxGuests: 100,
+            CommunityId: 2));
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<NotFoundError>(result.Error);
+        Assert.Equal("Event", error.Code);
+        Assert.Equal("Old Name", existing.Name);
+        Assert.Equal(1, existing.CommunityId);
+        Assert.Empty(repository.Updated);
+        Assert.Equal(0, uow.SaveCount);
     }
 
     private sealed class FakeRepository<TAggregateRoot, TId>(FakeUnitOfWork uow)

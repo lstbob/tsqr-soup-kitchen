@@ -18,10 +18,10 @@ public sealed class UpdateEventCommandHandler(
     public async Task<Result> ExecuteAsync(UpdateEventCommand request, CancellationToken ct = default)
     {
         var @event = await eventRepository.GetByIdAsync(new EventId(request.Id), ct);
-        if (@event is null)
+        if (@event is null || @event.CommunityId != request.CommunityId)
             return new NotFoundError("Event", "Event not found.");
 
-        @event.UpdateDetails(
+        var updateResult = @event.UpdateDetails(
             request.Name,
             request.Description,
             request.EventDate,
@@ -29,6 +29,8 @@ public sealed class UpdateEventCommandHandler(
             (EventStatus)request.Status,
             request.MaxGuests,
             request.CommunityId);
+        if (updateResult.IsFailure)
+            return updateResult.Error;
 
         eventRepository.Update(@event);
         await eventRepository.UnitOfWork.SaveChangesAsync(ct);

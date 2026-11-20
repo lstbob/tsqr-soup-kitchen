@@ -4,7 +4,7 @@ using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
 
 namespace TSQR.SoupKitchen.WebApi.Queries;
 
-public record GetMealsQuery(int? EventId, int? Category, int Page, int PageSize);
+public record GetMealsQuery(int CommunityId, int? EventId, int? Category, int Page, int PageSize);
 
 public sealed class GetMealsHandler(ISqlUnitOfWork uow)
     : IInteractor<GetMealsQuery, PagedResult<MealListItem>>
@@ -16,6 +16,7 @@ public sealed class GetMealsHandler(ISqlUnitOfWork uow)
         var (page, pageSize, offset) = QueryPagination.Normalize(request.Page, request.PageSize);
         var filter = new QueryFilterBuilder()
             .AddRaw("m.DeletedAt IS NULL")
+            .Add("m.CommunityId = @CommunityId", "CommunityId", request.CommunityId)
             .Add("m.EventId = @EventId", "EventId", request.EventId)
             .Add("m.Category = @Category", "Category", request.Category)
             .Build();
@@ -25,7 +26,7 @@ public sealed class GetMealsHandler(ISqlUnitOfWork uow)
         var connection = uow.Connection;
 
         var totalCount = await connection.ExecuteScalarAsync<int>(
-            $"SELECT COUNT(*) FROM Meals m {filter.Where}",
+            $"SELECT COUNT(*) FROM Meals m JOIN Events e ON e.Id = m.EventId AND e.CommunityId = @CommunityId {filter.Where}",
             filter.Parameters);
 
         var sql = $@"
@@ -33,7 +34,7 @@ public sealed class GetMealsHandler(ISqlUnitOfWork uow)
                    CASE m.Category WHEN 1 THEN 'Soup' WHEN 2 THEN 'Main Dish' WHEN 3 THEN 'Side Dish' WHEN 4 THEN 'Dessert' WHEN 5 THEN 'Beverage' WHEN 6 THEN 'Bread' END AS CategoryName,
                    m.QuantityNeeded, m.QuantityPrepared
             FROM Meals m
-            JOIN Events e ON e.Id = m.EventId
+            JOIN Events e ON e.Id = m.EventId AND e.CommunityId = @CommunityId
             {filter.Where}
             ORDER BY m.Name
             LIMIT @PageSize OFFSET @Offset";

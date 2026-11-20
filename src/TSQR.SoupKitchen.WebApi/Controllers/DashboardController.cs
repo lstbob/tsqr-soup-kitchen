@@ -6,15 +6,15 @@ using TSQR.SoupKitchen.WebApi.Queries;
 namespace TSQR.SoupKitchen.WebApi.Controllers;
 
 [ApiController]
-[AllowAnonymous]
+[Authorize]
 [Route("api/dashboard")]
 public sealed class DashboardController(
     IInteractor<GetDashboardStatsQuery, DashboardStats> getStats
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpGet("stats")]
     public async Task<DashboardStats> GetStats()
     {
-        return await getStats.ExecuteAsync(new GetDashboardStatsQuery());
+        return await getStats.ExecuteAsync(new GetDashboardStatsQuery(CommunityId));
     }
 }

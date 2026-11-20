@@ -12,7 +12,7 @@ namespace TSQR.SoupKitchen.WebApi.Controllers;
 [Route("api/volunteers")]
 public sealed class VolunteersReadController(
     IInteractor<GetVolunteersQuery, PagedResult<VolunteerListItem>> getVolunteers
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpGet]
     public async Task<PagedResult<VolunteerListItem>> GetVolunteers(
@@ -21,7 +21,8 @@ public sealed class VolunteersReadController(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
-        return await getVolunteers.ExecuteAsync(new GetVolunteersQuery(eventId, role, page, pageSize));
+        return await getVolunteers.ExecuteAsync(
+            new GetVolunteersQuery(CommunityId, eventId, role, page, pageSize));
     }
 }
 
@@ -30,13 +31,19 @@ public sealed class VolunteersReadController(
 [Authorize]
 public sealed class VolunteersCommandController(
     IInteractor<CreateVolunteerCommand, Result<VolunteerId>> createVolunteer
-) : ControllerBase
+) : CommunityControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateVolunteerRequest request)
     {
         var result = await createVolunteer.ExecuteAsync(
-            new CreateVolunteerCommand(request.EventId, request.MemberId, request.Role, request.HoursScheduled, request.Notes, (request.CommunityId <= 0 ? 1 : request.CommunityId)));
+            new CreateVolunteerCommand(
+                request.EventId,
+                request.MemberId,
+                request.Role,
+                request.HoursScheduled,
+                request.Notes,
+                CommunityId));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to register volunteer"));
         return Ok(new { id = ((VolunteerId)result.Value!).Value });

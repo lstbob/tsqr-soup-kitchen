@@ -78,15 +78,29 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         return new Event(name, description, eventDate, location, maxGuests, communityId);
     }
 
-    public void UpdateDetails(string name, string description, DateTime eventDate, string location, EventStatus status, int? maxGuests, int communityId)
+    public Result UpdateDetails(
+        string name,
+        string description,
+        DateTime eventDate,
+        string location,
+        EventStatus status,
+        int? maxGuests,
+        int communityId)
     {
+        if (communityId != CommunityId)
+        {
+            return new DomainError(
+                nameof(communityId),
+                "Event cannot be moved to another community.");
+        }
+
         Name = name;
         Description = description;
         EventDate = eventDate;
         Location = location;
         Status = status;
         MaxGuests = maxGuests;
-        CommunityId = communityId;
+        return Result.Success();
     }
 
     public void Cancel()

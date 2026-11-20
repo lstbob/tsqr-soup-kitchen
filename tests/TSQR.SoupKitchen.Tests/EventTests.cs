@@ -51,29 +51,54 @@ public class EventTests
     }
 
     [Fact]
-    public void UpdateDetails_ReplacesMutableFieldsAndPreservesCreatedAt()
+    public void UpdateDetails_ReplacesMutableFieldsAndPreservesCommunityAndCreatedAt()
     {
         var soupKitchenEvent = NewEvent();
         var createdAt = soupKitchenEvent.CreatedAt;
         var newDate = new DateTime(2027, 1, 10, 12, 0, 0, DateTimeKind.Utc);
 
-        soupKitchenEvent.UpdateDetails(
+        var result = soupKitchenEvent.UpdateDetails(
             "New Name",
             "New Description",
             newDate,
             "New Location",
             EventStatus.Active,
             maxGuests: 120,
-            communityId: 99);
+            communityId: 1);
 
+        Assert.True(result.IsSuccess);
         Assert.Equal("New Name", soupKitchenEvent.Name);
         Assert.Equal("New Description", soupKitchenEvent.Description);
         Assert.Equal(newDate, soupKitchenEvent.EventDate);
         Assert.Equal("New Location", soupKitchenEvent.Location);
         Assert.Equal(EventStatus.Active, soupKitchenEvent.Status);
         Assert.Equal(120, soupKitchenEvent.MaxGuests);
-        Assert.Equal(99, soupKitchenEvent.CommunityId);
+        Assert.Equal(1, soupKitchenEvent.CommunityId);
         Assert.Equal(createdAt, soupKitchenEvent.CreatedAt);
+    }
+
+    [Fact]
+    public void UpdateDetails_CrossCommunity_ReturnsErrorAndLeavesEventUnchanged()
+    {
+        var soupKitchenEvent = NewEvent();
+
+        var result = soupKitchenEvent.UpdateDetails(
+            "Hijacked",
+            "Hijacked",
+            DateTime.UtcNow.AddDays(2),
+            "Other Hall",
+            EventStatus.Active,
+            maxGuests: 120,
+            communityId: 99);
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<DomainError>(result.Error);
+        Assert.Equal("Dinner", soupKitchenEvent.Name);
+        Assert.Equal("Description", soupKitchenEvent.Description);
+        Assert.Equal("Hall", soupKitchenEvent.Location);
+        Assert.Equal(EventStatus.Planned, soupKitchenEvent.Status);
+        Assert.Equal(50, soupKitchenEvent.MaxGuests);
+        Assert.Equal(1, soupKitchenEvent.CommunityId);
     }
 
     [Fact]

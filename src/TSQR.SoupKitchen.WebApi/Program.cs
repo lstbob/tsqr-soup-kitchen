@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using TSQR.Common.Events;
 using TSQR.Common.WebApi;
 using TSQR.SoupKitchen.Application;
@@ -14,6 +15,24 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddTsqrApiDefaults(options =>
 {
     options.ServiceName = "tsqr-soup-kitchen";
+    options.ConfigureAuthorization = authorization =>
+    {
+        // Every soup-kitchen endpoint is tenant-scoped. A token without a
+        // valid, server-issued community claim must not fall back to
+        // community 1 or any other default.
+        var communityPolicy = new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context =>
+            {
+                var value = context.User.FindFirst("community_id")?.Value
+                    ?? context.User.FindFirst("communityId")?.Value;
+                return int.TryParse(value, out var communityId) && communityId > 0;
+            })
+            .Build();
+
+        authorization.DefaultPolicy = communityPolicy;
+        authorization.FallbackPolicy = communityPolicy;
+    };
 });
 
 var connectionString =

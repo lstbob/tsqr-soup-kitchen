@@ -15,7 +15,7 @@ public sealed class CreateVolunteerCommandHandler(
     public async Task<Result<VolunteerId>> ExecuteAsync(CreateVolunteerCommand request, CancellationToken ct = default)
     {
         var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
-        if (@event is null)
+        if (@event is null || @event.CommunityId != request.CommunityId)
             return new NotFoundError("EventNotFound", "Event not found.");
 
         var addResult = @event.AddVolunteer(
