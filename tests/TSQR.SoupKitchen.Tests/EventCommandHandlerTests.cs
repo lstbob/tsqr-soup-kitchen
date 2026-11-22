@@ -1,3 +1,4 @@
+using TSQR.Common.DomainKernel;
 using TSQR.Common.Errors;
 using TSQR.Common.Results;
 using TSQR.SoupKitchen.Application.EventCommands;

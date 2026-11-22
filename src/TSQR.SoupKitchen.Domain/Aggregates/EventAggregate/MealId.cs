@@ -1,6 +1,6 @@
 namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
-public sealed class MealId(int value) : ValueObject
+public sealed class MealId(int value) : ValueObject, IIntegerId
 {
     public int Value => value;
 
