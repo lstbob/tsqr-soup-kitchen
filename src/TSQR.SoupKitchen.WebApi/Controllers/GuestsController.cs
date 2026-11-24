@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Application.GuestCommands;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
@@ -29,7 +30,8 @@ public sealed class GuestsReadController(
 [Route("api/guests")]
 [Authorize]
 public sealed class GuestsCommandController(
-    IInteractor<CreateGuestCommand, Result<GuestId>> createGuest
+    IInteractor<CreateGuestCommand, Result<GuestId>> createGuest,
+    IInteractor<TransitionGuestCommand, Result> transitionGuest
 ) : CommunityControllerBase
 {
     [HttpPost]
@@ -45,5 +47,33 @@ public sealed class GuestsCommandController(
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to register guest"));
         return Ok(new { id = ((GuestId)result.Value!).Value });
+    }
+
+    [HttpPost("{id:int}/confirm")]
+    public Task<IActionResult> Confirm(int id, [FromBody] GuestTransitionRequest request) =>
+        Transition(id, request, GuestTransition.Confirm);
+
+    [HttpPost("{id:int}/cancel")]
+    public Task<IActionResult> Cancel(int id, [FromBody] GuestTransitionRequest request) =>
+        Transition(id, request, GuestTransition.Cancel);
+
+    private async Task<IActionResult> Transition(
+        int id,
+        GuestTransitionRequest request,
+        GuestTransition transition)
+    {
+        var result = await transitionGuest.ExecuteAsync(
+            new TransitionGuestCommand(request.EventId, id, transition, CommunityId));
+        if (!result.IsSuccess)
+        {
+            if (result.Error is NotFoundError)
+                return NotFound(new ErrorResponse(result.Error.Code, result.Error.Message));
+
+            return BadRequest(new ErrorResponse(
+                "TransitionFailed",
+                result.Error?.Message ?? "Failed to transition guest"));
+        }
+
+        return Ok();
     }
 }

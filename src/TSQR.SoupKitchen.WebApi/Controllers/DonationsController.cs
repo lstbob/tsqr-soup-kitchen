@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Application.DonationCommands;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
@@ -29,7 +30,8 @@ public sealed class DonationsReadController(
 [Route("api/donations")]
 [Authorize]
 public sealed class DonationsCommandController(
-    IInteractor<CreateDonationCommand, Result<DonationId>> createDonation
+    IInteractor<CreateDonationCommand, Result<DonationId>> createDonation,
+    IInteractor<CorrectDonationQuantityCommand, Result> correctDonationQuantity
 ) : CommunityControllerBase
 {
     [HttpPost]
@@ -46,5 +48,25 @@ public sealed class DonationsCommandController(
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to record donation"));
         return Ok(new { id = ((DonationId)result.Value!).Value });
+    }
+
+    [HttpPost("{id:int}/quantity")]
+    public async Task<IActionResult> CorrectQuantity(
+        int id,
+        [FromBody] CorrectDonationQuantityRequest request)
+    {
+        var result = await correctDonationQuantity.ExecuteAsync(
+            new CorrectDonationQuantityCommand(request.EventId, id, request.Quantity, CommunityId));
+        if (!result.IsSuccess)
+        {
+            if (result.Error is NotFoundError)
+                return NotFound(new ErrorResponse(result.Error.Code, result.Error.Message));
+
+            return BadRequest(new ErrorResponse(
+                "CorrectQuantityFailed",
+                result.Error?.Message ?? "Failed to correct donation quantity"));
+        }
+
+        return Ok();
     }
 }
