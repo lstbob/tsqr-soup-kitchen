@@ -234,6 +234,26 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         return result.Value;
     }
 
+    public Result CorrectDonationQuantity(DonationId donationId, int quantity)
+    {
+        var donation = _donations.FirstOrDefault(d => d.Id.Equals(donationId));
+        if (donation is null)
+            return new ValidationError(nameof(donationId), "Donation not found for this event.");
+
+        var previousQuantity = donation.Quantity;
+        var result = donation.CorrectQuantity(quantity);
+        if (result.IsFailure)
+            return result;
+
+        AddDomainEvent(new DonationQuantityCorrectedDomainEvent(
+            Id,
+            donation.Id,
+            previousQuantity,
+            donation.Quantity,
+            CommunityId));
+        return Result.Success();
+    }
+
     internal void MarkCreated()
     {
         AddDomainEvent(new EventCreatedDomainEvent(Id, Name, CommunityId));

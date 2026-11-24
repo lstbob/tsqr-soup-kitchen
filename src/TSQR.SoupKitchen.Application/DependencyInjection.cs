@@ -13,6 +13,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IInteractor<CreateEventCommand, Result<EventId>>, CreateEventCommandHandler>();
         services.AddScoped<IInteractor<UpdateEventCommand, Result>, UpdateEventCommandHandler>();
+        services.AddScoped<IInteractor<TransitionEventCommand, Result>, TransitionEventCommandHandler>();
         return services;
     }
 
@@ -25,18 +26,21 @@ public static class DependencyInjection
     public static IServiceCollection AddVolunteerFeatures(this IServiceCollection services)
     {
         services.AddScoped<IInteractor<CreateVolunteerCommand, Result<VolunteerId>>, CreateVolunteerCommandHandler>();
+        services.AddScoped<IInteractor<TransitionVolunteerCommand, Result>, TransitionVolunteerCommandHandler>();
         return services;
     }
 
     public static IServiceCollection AddDonationFeatures(this IServiceCollection services)
     {
         services.AddScoped<IInteractor<CreateDonationCommand, Result<DonationId>>, CreateDonationCommandHandler>();
+        services.AddScoped<IInteractor<CorrectDonationQuantityCommand, Result>, CorrectDonationQuantityCommandHandler>();
         return services;
     }
 
     public static IServiceCollection AddGuestFeatures(this IServiceCollection services)
     {
         services.AddScoped<IInteractor<CreateGuestCommand, Result<GuestId>>, CreateGuestCommandHandler>();
+        services.AddScoped<IInteractor<TransitionGuestCommand, Result>, TransitionGuestCommandHandler>();
         return services;
     }
 

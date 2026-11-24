@@ -54,4 +54,14 @@ public sealed class Donation : Entity<DonationId>
 
         return new Donation(eventId, donorName, item, quantity, notes, communityId);
     }
+
+    public Result CorrectQuantity(int quantity)
+    {
+        var quantityResult = quantity.ValidatePositive(nameof(quantity));
+        if (quantityResult.IsFailure)
+            return quantityResult.Error;
+
+        Quantity = quantity;
+        return Result.Success();
+    }
 }
