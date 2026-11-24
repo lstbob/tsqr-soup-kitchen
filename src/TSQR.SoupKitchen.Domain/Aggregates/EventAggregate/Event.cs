@@ -94,6 +94,10 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
                 "Event cannot be moved to another community.");
         }
 
+        var statusResult = ValidateTransition(status);
+        if (statusResult.IsFailure)
+            return statusResult;
+
         Name = name;
         Description = description;
         EventDate = eventDate;
@@ -103,19 +107,44 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         return Result.Success();
     }
 
-    public void Cancel()
+    public Result Activate() => TransitionTo(EventStatus.Active);
+
+    public Result Complete() => TransitionTo(EventStatus.Completed);
+
+    public Result Cancel() => TransitionTo(EventStatus.Cancelled);
+
+    private Result TransitionTo(EventStatus target)
     {
-        Status = EventStatus.Cancelled;
+        if (target == Status)
+            return new ValidationError(
+                nameof(EventStatus),
+                $"Event is already {Status}.");
+
+        var validation = ValidateTransition(target);
+        if (validation.IsFailure)
+            return validation;
+
+        Status = target;
+        return Result.Success();
     }
 
-    public void Complete()
+    private Result ValidateTransition(EventStatus target)
     {
-        Status = EventStatus.Completed;
-    }
+        if (!Enum.IsDefined(target))
+            return new ValidationError(nameof(EventStatus), "Unknown event status.");
 
-    public void Activate()
-    {
-        Status = EventStatus.Active;
+        if (target == Status)
+            return Result.Success();
+
+        return (Status, target) switch
+        {
+            (EventStatus.Planned, EventStatus.Active) => Result.Success(),
+            (EventStatus.Active, EventStatus.Completed) => Result.Success(),
+            (EventStatus.Planned or EventStatus.Active, EventStatus.Cancelled) => Result.Success(),
+            _ => new ValidationError(
+                nameof(EventStatus),
+                $"Cannot transition event from {Status} to {target}."),
+        };
     }
 
     public Result<Meal> AddMeal(
