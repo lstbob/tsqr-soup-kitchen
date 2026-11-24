@@ -34,7 +34,7 @@ public sealed class GetEventsHandler(ISqlUnitOfWork uow)
             SELECT e.Id, e.Name, e.Description, e.EventDate, e.Location, e.Status,
                    CASE e.Status WHEN 1 THEN 'Planned' WHEN 2 THEN 'Active' WHEN 3 THEN 'Completed' WHEN 4 THEN 'Cancelled' END AS StatusName,
                    e.MaxGuests,
-                   COALESCE((SELECT SUM(g.GuestCount) FROM Guests g WHERE g.EventId = e.Id AND g.CommunityId = @CommunityId AND g.DeletedAt IS NULL), 0)::int AS TotalGuests,
+                   COALESCE((SELECT SUM(g.GuestCount) FROM Guests g WHERE g.EventId = e.Id AND g.CommunityId = @CommunityId AND g.DeletedAt IS NULL AND g.Status <> 3), 0)::int AS TotalGuests,
                    COALESCE((SELECT COUNT(*) FROM Meals m WHERE m.EventId = e.Id AND m.CommunityId = @CommunityId AND m.DeletedAt IS NULL), 0)::int AS TotalMeals,
                    COALESCE((SELECT COUNT(*) FROM Volunteers v WHERE v.EventId = e.Id AND v.CommunityId = @CommunityId AND v.DeletedAt IS NULL), 0)::int AS TotalVolunteers
             FROM Events e
@@ -58,7 +58,7 @@ public sealed class GetEventByIdHandler(ISqlUnitOfWork uow)
             SELECT e.Id, e.Name, e.Description, e.EventDate, e.Location, e.Status,
                    CASE e.Status WHEN 1 THEN 'Planned' WHEN 2 THEN 'Active' WHEN 3 THEN 'Completed' WHEN 4 THEN 'Cancelled' END AS StatusName,
                    e.MaxGuests,
-                   COALESCE((SELECT SUM(g.GuestCount) FROM Guests g WHERE g.EventId = e.Id AND g.CommunityId = @CommunityId AND g.DeletedAt IS NULL), 0)::int AS TotalGuests,
+                   COALESCE((SELECT SUM(g.GuestCount) FROM Guests g WHERE g.EventId = e.Id AND g.CommunityId = @CommunityId AND g.DeletedAt IS NULL AND g.Status <> 3), 0)::int AS TotalGuests,
                    COALESCE((SELECT COUNT(*) FROM Meals m WHERE m.EventId = e.Id AND m.CommunityId = @CommunityId AND m.DeletedAt IS NULL), 0)::int AS TotalMeals,
                    COALESCE((SELECT COUNT(*) FROM Volunteers v WHERE v.EventId = e.Id AND v.CommunityId = @CommunityId AND v.DeletedAt IS NULL), 0)::int AS TotalVolunteers
             FROM Events e

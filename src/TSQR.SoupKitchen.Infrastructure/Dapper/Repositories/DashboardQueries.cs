@@ -26,7 +26,7 @@ public sealed class DashboardQueries(ISqlUnitOfWork uow) : IDashboardQueries
             "SELECT COUNT(*) FROM Donations WHERE DeletedAt IS NULL AND CommunityId = @CommunityId",
             parameters);
         var totalGuests = await connection.ExecuteScalarAsync<int>(
-            "SELECT COALESCE(SUM(GuestCount), 0) FROM Guests WHERE DeletedAt IS NULL AND CommunityId = @CommunityId",
+            "SELECT COALESCE(SUM(GuestCount), 0) FROM Guests WHERE DeletedAt IS NULL AND Status <> 3 AND CommunityId = @CommunityId",
             parameters);
 
         return new DashboardStatsData(
