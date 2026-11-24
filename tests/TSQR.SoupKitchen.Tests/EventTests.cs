@@ -210,6 +210,50 @@ public class EventTests
     }
 
     [Fact]
+    public void UpdateDetails_MaxGuestsBelowOccupancy_ReturnsErrorAndLeavesEventUnchanged()
+    {
+        var soupKitchenEvent = NewEvent(maxGuests: 10);
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+        Assert.True(soupKitchenEvent.AddGuest("Ada", null, 5, communityId: 1).IsSuccess);
+
+        var result = soupKitchenEvent.UpdateDetails(
+            "Hijacked",
+            "Hijacked",
+            DateTime.UtcNow.AddDays(2),
+            "Other Hall",
+            EventStatus.Active,
+            maxGuests: 4,
+            communityId: 1);
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("maxGuests", error.Code);
+        Assert.Equal("Dinner", soupKitchenEvent.Name);
+        Assert.Equal(EventStatus.Planned, soupKitchenEvent.Status);
+        Assert.Equal(10, soupKitchenEvent.MaxGuests);
+    }
+
+    [Fact]
+    public void UpdateDetails_ZeroMaxGuests_ReturnsError()
+    {
+        var soupKitchenEvent = NewEvent();
+
+        var result = soupKitchenEvent.UpdateDetails(
+            "New Name",
+            "New Description",
+            DateTime.UtcNow.AddDays(2),
+            "New Location",
+            EventStatus.Active,
+            maxGuests: 0,
+            communityId: 1);
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("maxGuests", error.Code);
+        Assert.Equal(50, soupKitchenEvent.MaxGuests);
+    }
+
+    [Fact]
     public void AddChildEntities_AddsToExistingEventAggregate()
     {
         var soupKitchenEvent = NewEvent();
@@ -299,10 +343,68 @@ public class EventTests
         Assert.Empty(soupKitchenEvent.Guests);
     }
 
-    private static Event NewEvent()
+    [Fact]
+    public void AddGuest_ExactlyAtCapacity_Succeeds()
+    {
+        var soupKitchenEvent = NewEvent(maxGuests: 5);
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+
+        var result = soupKitchenEvent.AddGuest("Ada", null, 5, communityId: 1);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(soupKitchenEvent.Guests);
+        Assert.True(soupKitchenEvent.HasCapacity(0));
+    }
+
+    [Fact]
+    public void AddGuest_OverCapacity_ReturnsValidationErrorWithoutAddingGuest()
+    {
+        var soupKitchenEvent = NewEvent(maxGuests: 5);
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+        Assert.True(soupKitchenEvent.AddGuest("Ada", null, 3, communityId: 1).IsSuccess);
+
+        var result = soupKitchenEvent.AddGuest("Grace", null, 3, communityId: 1);
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("guestCount", error.Code);
+        Assert.Single(soupKitchenEvent.Guests);
+        Assert.False(soupKitchenEvent.HasCapacity(3));
+    }
+
+    [Fact]
+    public void AddGuest_CancelledGuestReleasesCapacity()
+    {
+        var soupKitchenEvent = NewEvent(maxGuests: 5);
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+        var first = soupKitchenEvent.AddGuest("Ada", null, 3, communityId: 1);
+        Assert.True(first.IsSuccess);
+        Assert.True(first.Value.Cancel().IsSuccess);
+
+        var result = soupKitchenEvent.AddGuest("Grace", null, 3, communityId: 1);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, soupKitchenEvent.Guests.Count);
+        Assert.Equal(GuestStatus.Cancelled, first.Value.Status);
+        Assert.Equal(GuestStatus.Pending, result.Value.Status);
+    }
+
+    [Fact]
+    public void AddGuest_UnlimitedCapacity_Succeeds()
+    {
+        var soupKitchenEvent = NewEvent(maxGuests: null);
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+
+        var result = soupKitchenEvent.AddGuest("Ada", null, 1000, communityId: 1);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(soupKitchenEvent.Guests);
+    }
+
+    private static Event NewEvent(int? maxGuests = 50)
     {
         var result = Event.Create(
-            "Dinner", "Description", DateTime.UtcNow.AddDays(1), "Hall", 50, 1);
+            "Dinner", "Description", DateTime.UtcNow.AddDays(1), "Hall", maxGuests, 1);
         Assert.True(result.IsSuccess);
         return result.Value;
     }

@@ -98,6 +98,14 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         if (statusResult.IsFailure)
             return statusResult;
 
+        if (maxGuests is <= 0)
+            return new ValidationError(nameof(maxGuests), "Max guests must be greater than zero.");
+
+        if (maxGuests is int max && max < OccupiedGuestCount())
+            return new ValidationError(
+                nameof(maxGuests),
+                "Max guests cannot be lower than the current guest count.");
+
         Name = name;
         Description = description;
         EventDate = eventDate;
@@ -182,10 +190,28 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         if (result.IsFailure)
             return result.Error;
 
+        if (!HasCapacity(result.Value.GuestCount))
+            return new ValidationError(
+                nameof(guestCount),
+                $"Event capacity of {MaxGuests} guests would be exceeded.");
+
         _guests.Add(result.Value);
         AddDomainEvent(new GuestRegisteredDomainEvent(Id, result.Value.Name, result.Value.GuestCount, communityId));
         return result.Value;
     }
+
+    public bool HasCapacity(int guestCount)
+    {
+        if (MaxGuests is null)
+            return true;
+
+        return OccupiedGuestCount() + guestCount <= MaxGuests.Value;
+    }
+
+    private int OccupiedGuestCount() =>
+        _guests
+            .Where(g => g.Status != GuestStatus.Cancelled)
+            .Sum(g => g.GuestCount);
 
     public Result<Volunteer> AddVolunteer(
         int memberId,

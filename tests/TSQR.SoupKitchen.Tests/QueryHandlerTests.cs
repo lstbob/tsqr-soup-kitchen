@@ -116,6 +116,7 @@ public sealed class QueryHandlerTests
             Assert.Contains("::int AS TotalMeals", sql);
             Assert.Contains("::int AS TotalVolunteers", sql);
             Assert.Contains("g.CommunityId = @CommunityId", sql);
+            Assert.Contains("g.Status <> 3", sql);
             Assert.Contains("m.CommunityId = @CommunityId", sql);
             Assert.Contains("v.CommunityId = @CommunityId", sql);
         }
@@ -173,6 +174,11 @@ public sealed class QueryHandlerTests
             Assert.Contains("CommunityId = @CommunityId", call.Sql);
             Assert.Equal(3, ReadParameter<int>(call.Parameters!, "CommunityId"));
         });
+
+        var guestTotalCall = Assert.Single(
+            connection.Calls,
+            call => call.Sql.Contains("SUM(GuestCount)"));
+        Assert.Contains("Status <> 3", guestTotalCall.Sql);
     }
 
     private static T? ReadParameter<T>(object parameters, string name) =>
