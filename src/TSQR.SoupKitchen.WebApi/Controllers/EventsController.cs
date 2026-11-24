@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Application.EventCommands;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
@@ -40,7 +41,8 @@ public sealed class EventsController(
 [Authorize]
 public sealed class EventsCommandController(
     IInteractor<CreateEventCommand, Result<EventId>> createEvent,
-    IInteractor<UpdateEventCommand, Result> updateEvent
+    IInteractor<UpdateEventCommand, Result> updateEvent,
+    IInteractor<TransitionEventCommand, Result> transitionEvent
 ) : CommunityControllerBase
 {
     [HttpPost]
@@ -74,6 +76,32 @@ public sealed class EventsCommandController(
                 CommunityId));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("UpdateFailed", result.Error?.Message ?? "Failed to update event"));
+        return Ok();
+    }
+
+    [HttpPost("{id:int}/activate")]
+    public Task<IActionResult> Activate(int id) => Transition(id, EventTransition.Activate);
+
+    [HttpPost("{id:int}/complete")]
+    public Task<IActionResult> Complete(int id) => Transition(id, EventTransition.Complete);
+
+    [HttpPost("{id:int}/cancel")]
+    public Task<IActionResult> Cancel(int id) => Transition(id, EventTransition.Cancel);
+
+    private async Task<IActionResult> Transition(int id, EventTransition transition)
+    {
+        var result = await transitionEvent.ExecuteAsync(
+            new TransitionEventCommand(id, transition, CommunityId));
+        if (!result.IsSuccess)
+        {
+            if (result.Error is NotFoundError)
+                return NotFound(new ErrorResponse(result.Error.Code, result.Error.Message));
+
+            return BadRequest(new ErrorResponse(
+                "TransitionFailed",
+                result.Error?.Message ?? "Failed to transition event"));
+        }
+
         return Ok();
     }
 }

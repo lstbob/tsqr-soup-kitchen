@@ -30,3 +30,10 @@ public sealed record DonationReceivedDomainEvent(
     string Item,
     int Quantity,
     int CommunityId) : DomainEvent;
+
+public sealed record DonationQuantityCorrectedDomainEvent(
+    EventId EventId,
+    DonationId DonationId,
+    int PreviousQuantity,
+    int NewQuantity,
+    int CommunityId) : DomainEvent;

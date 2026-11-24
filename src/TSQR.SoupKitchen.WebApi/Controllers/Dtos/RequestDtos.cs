@@ -43,3 +43,9 @@ public record CreateGuestRequest(
     string Name,
     string? ContactInfo,
     int GuestCount);
+
+public record GuestTransitionRequest(int EventId);
+
+public record VolunteerTransitionRequest(int EventId);
+
+public record CorrectDonationQuantityRequest(int EventId, int Quantity);
