@@ -122,6 +122,77 @@ public class EventCommandHandlerTests
     }
 
     [Fact]
+    public async Task UpdateEvent_IllegalTransition_ReturnsValidationErrorWithoutSaving()
+    {
+        var uow = new FakeUnitOfWork();
+        var repository = new FakeRepository<Event, EventId>(uow);
+        var existingResult = Event.Create(
+            "Old Name",
+            "Old Description",
+            DateTime.UtcNow.AddDays(1),
+            "Old Hall",
+            20,
+            1);
+        Assert.True(existingResult.IsSuccess);
+        var existing = existingResult.Value;
+        Assert.True(existing.Activate().IsSuccess);
+        Assert.True(existing.Complete().IsSuccess);
+        repository.Items.Add(existing);
+        var handler = new UpdateEventCommandHandler(repository);
+
+        var result = await handler.ExecuteAsync(new UpdateEventCommand(
+            Id: existing.Id.Value,
+            Name: "New Name",
+            Description: "New Description",
+            EventDate: DateTime.UtcNow.AddDays(2),
+            Location: "New Hall",
+            Status: (int)EventStatus.Active,
+            MaxGuests: 100,
+            CommunityId: 1));
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("Old Name", existing.Name);
+        Assert.Equal(EventStatus.Completed, existing.Status);
+        Assert.Empty(repository.Updated);
+        Assert.Equal(0, uow.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateEvent_UndefinedStatus_ReturnsValidationErrorWithoutSaving()
+    {
+        var uow = new FakeUnitOfWork();
+        var repository = new FakeRepository<Event, EventId>(uow);
+        var existingResult = Event.Create(
+            "Old Name",
+            "Old Description",
+            DateTime.UtcNow.AddDays(1),
+            "Old Hall",
+            20,
+            1);
+        Assert.True(existingResult.IsSuccess);
+        var existing = existingResult.Value;
+        repository.Items.Add(existing);
+        var handler = new UpdateEventCommandHandler(repository);
+
+        var result = await handler.ExecuteAsync(new UpdateEventCommand(
+            Id: existing.Id.Value,
+            Name: "New Name",
+            Description: "New Description",
+            EventDate: DateTime.UtcNow.AddDays(2),
+            Location: "New Hall",
+            Status: 99,
+            MaxGuests: 100,
+            CommunityId: 1));
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal(EventStatus.Planned, existing.Status);
+        Assert.Empty(repository.Updated);
+        Assert.Equal(0, uow.SaveCount);
+    }
+
+    [Fact]
     public async Task UpdateEvent_CrossCommunity_ReturnsNotFoundWithoutSaving()
     {
         var uow = new FakeUnitOfWork();

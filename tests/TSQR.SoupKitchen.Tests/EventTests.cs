@@ -40,14 +40,122 @@ public class EventTests
     {
         var soupKitchenEvent = NewEvent();
 
-        soupKitchenEvent.Activate();
+        Assert.True(soupKitchenEvent.Activate().IsSuccess);
         Assert.Equal(EventStatus.Active, soupKitchenEvent.Status);
 
-        soupKitchenEvent.Complete();
+        Assert.True(soupKitchenEvent.Complete().IsSuccess);
         Assert.Equal(EventStatus.Completed, soupKitchenEvent.Status);
 
-        soupKitchenEvent.Cancel();
-        Assert.Equal(EventStatus.Cancelled, soupKitchenEvent.Status);
+        var cancelCompleted = soupKitchenEvent.Cancel();
+        Assert.True(cancelCompleted.IsFailure);
+        Assert.Equal(EventStatus.Completed, soupKitchenEvent.Status);
+
+        var cancelled = NewEvent();
+        Assert.True(cancelled.Cancel().IsSuccess);
+        Assert.Equal(EventStatus.Cancelled, cancelled.Status);
+    }
+
+    [Fact]
+    public void LifecycleMethods_RejectIllegalTransitions()
+    {
+        var planned = NewEvent();
+        var completePlanned = planned.Complete();
+        Assert.True(completePlanned.IsFailure);
+        Assert.IsType<ValidationError>(completePlanned.Error);
+        Assert.Equal(EventStatus.Planned, planned.Status);
+
+        var completed = NewEvent();
+        Assert.True(completed.Activate().IsSuccess);
+        Assert.True(completed.Complete().IsSuccess);
+
+        var activateCompleted = completed.Activate();
+        Assert.True(activateCompleted.IsFailure);
+        Assert.IsType<ValidationError>(activateCompleted.Error);
+        Assert.Equal(EventStatus.Completed, completed.Status);
+
+        var cancelled = NewEvent();
+        Assert.True(cancelled.Cancel().IsSuccess);
+
+        var activateCancelled = cancelled.Activate();
+        Assert.True(activateCancelled.IsFailure);
+        Assert.Equal(EventStatus.Cancelled, cancelled.Status);
+
+        var completeCancelled = cancelled.Complete();
+        Assert.True(completeCancelled.IsFailure);
+        Assert.Equal(EventStatus.Cancelled, cancelled.Status);
+
+        var cancelCancelled = cancelled.Cancel();
+        Assert.True(cancelCancelled.IsFailure);
+        Assert.Equal(EventStatus.Cancelled, cancelled.Status);
+    }
+
+    [Fact]
+    public void UpdateDetails_IllegalStatusTransition_ReturnsErrorAndLeavesFieldsUnchanged()
+    {
+        var soupKitchenEvent = NewEvent();
+        Assert.True(soupKitchenEvent.Activate().IsSuccess);
+        Assert.True(soupKitchenEvent.Complete().IsSuccess);
+
+        var result = soupKitchenEvent.UpdateDetails(
+            "New Name",
+            "New Description",
+            DateTime.UtcNow.AddDays(2),
+            "New Location",
+            EventStatus.Active,
+            maxGuests: 120,
+            communityId: 1);
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("Dinner", soupKitchenEvent.Name);
+        Assert.Equal("Description", soupKitchenEvent.Description);
+        Assert.Equal("Hall", soupKitchenEvent.Location);
+        Assert.Equal(EventStatus.Completed, soupKitchenEvent.Status);
+        Assert.Equal(50, soupKitchenEvent.MaxGuests);
+    }
+
+    [Fact]
+    public void UpdateDetails_SameStatusOnCompletedEvent_UpdatesDetails()
+    {
+        var soupKitchenEvent = NewEvent();
+        Assert.True(soupKitchenEvent.Activate().IsSuccess);
+        Assert.True(soupKitchenEvent.Complete().IsSuccess);
+
+        var result = soupKitchenEvent.UpdateDetails(
+            "New Name",
+            "New Description",
+            DateTime.UtcNow.AddDays(2),
+            "New Location",
+            EventStatus.Completed,
+            maxGuests: 120,
+            communityId: 1);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("New Name", soupKitchenEvent.Name);
+        Assert.Equal("New Description", soupKitchenEvent.Description);
+        Assert.Equal("New Location", soupKitchenEvent.Location);
+        Assert.Equal(EventStatus.Completed, soupKitchenEvent.Status);
+        Assert.Equal(120, soupKitchenEvent.MaxGuests);
+    }
+
+    [Fact]
+    public void UpdateDetails_UndefinedStatus_ReturnsError()
+    {
+        var soupKitchenEvent = NewEvent();
+
+        var result = soupKitchenEvent.UpdateDetails(
+            "New Name",
+            "New Description",
+            DateTime.UtcNow.AddDays(2),
+            "New Location",
+            (EventStatus)99,
+            maxGuests: 120,
+            communityId: 1);
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("Dinner", soupKitchenEvent.Name);
+        Assert.Equal(EventStatus.Planned, soupKitchenEvent.Status);
     }
 
     [Fact]
