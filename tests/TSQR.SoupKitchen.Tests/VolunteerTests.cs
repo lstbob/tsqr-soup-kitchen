@@ -1,3 +1,4 @@
+using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 namespace TSQR.SoupKitchen.Tests;
@@ -32,10 +33,49 @@ public class VolunteerTests
     {
         var volunteer = NewVolunteer();
 
-        volunteer.Confirm();
+        Assert.True(volunteer.Confirm().IsSuccess);
         Assert.Equal(VolunteerStatus.Confirmed, volunteer.Status);
 
-        volunteer.Cancel();
+        Assert.True(volunteer.Cancel().IsSuccess);
+        Assert.Equal(VolunteerStatus.Cancelled, volunteer.Status);
+    }
+
+    [Fact]
+    public void Confirm_AfterConfirmation_ReturnsValidationErrorAndKeepsStatus()
+    {
+        var volunteer = NewVolunteer();
+        Assert.True(volunteer.Confirm().IsSuccess);
+
+        var result = volunteer.Confirm();
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal(VolunteerStatus.Confirmed, volunteer.Status);
+    }
+
+    [Fact]
+    public void Confirm_CancelledVolunteer_ReturnsValidationErrorAndKeepsStatus()
+    {
+        var volunteer = NewVolunteer();
+        Assert.True(volunteer.Cancel().IsSuccess);
+
+        var result = volunteer.Confirm();
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal(VolunteerStatus.Cancelled, volunteer.Status);
+    }
+
+    [Fact]
+    public void Cancel_CancelledVolunteer_ReturnsValidationError()
+    {
+        var volunteer = NewVolunteer();
+        Assert.True(volunteer.Cancel().IsSuccess);
+
+        var result = volunteer.Cancel();
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
         Assert.Equal(VolunteerStatus.Cancelled, volunteer.Status);
     }
 

@@ -54,13 +54,25 @@ public sealed class Volunteer : Entity<VolunteerId>
         return new Volunteer(eventId, memberId, role, hoursScheduled, notes, communityId);
     }
 
-    public void Confirm()
+    public Result Confirm()
     {
+        if (Status != VolunteerStatus.Pending)
+            return new ValidationError(
+                nameof(VolunteerStatus),
+                $"Cannot confirm a volunteer with status {Status}.");
+
         Status = VolunteerStatus.Confirmed;
+        return Result.Success();
     }
 
-    public void Cancel()
+    public Result Cancel()
     {
+        if (Status == VolunteerStatus.Cancelled)
+            return new ValidationError(
+                nameof(VolunteerStatus),
+                "Volunteer is already cancelled.");
+
         Status = VolunteerStatus.Cancelled;
+        return Result.Success();
     }
 }

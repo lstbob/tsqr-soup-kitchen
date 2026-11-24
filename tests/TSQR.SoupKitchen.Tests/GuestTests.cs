@@ -1,3 +1,4 @@
+using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 namespace TSQR.SoupKitchen.Tests;
@@ -36,10 +37,49 @@ public class GuestTests
     {
         var guest = NewGuest();
 
-        guest.Confirm();
+        Assert.True(guest.Confirm().IsSuccess);
         Assert.Equal(GuestStatus.Confirmed, guest.Status);
 
-        guest.Cancel();
+        Assert.True(guest.Cancel().IsSuccess);
+        Assert.Equal(GuestStatus.Cancelled, guest.Status);
+    }
+
+    [Fact]
+    public void Confirm_AfterConfirmation_ReturnsValidationErrorAndKeepsStatus()
+    {
+        var guest = NewGuest();
+        Assert.True(guest.Confirm().IsSuccess);
+
+        var result = guest.Confirm();
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal(GuestStatus.Confirmed, guest.Status);
+    }
+
+    [Fact]
+    public void Confirm_CancelledGuest_ReturnsValidationErrorAndKeepsStatus()
+    {
+        var guest = NewGuest();
+        Assert.True(guest.Cancel().IsSuccess);
+
+        var result = guest.Confirm();
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal(GuestStatus.Cancelled, guest.Status);
+    }
+
+    [Fact]
+    public void Cancel_CancelledGuest_ReturnsValidationError()
+    {
+        var guest = NewGuest();
+        Assert.True(guest.Cancel().IsSuccess);
+
+        var result = guest.Cancel();
+
+        Assert.True(result.IsFailure);
+        Assert.IsType<ValidationError>(result.Error);
         Assert.Equal(GuestStatus.Cancelled, guest.Status);
     }
 

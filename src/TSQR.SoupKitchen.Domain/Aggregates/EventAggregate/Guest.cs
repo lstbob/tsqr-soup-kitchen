@@ -50,13 +50,25 @@ public sealed class Guest : Entity<GuestId>
         return new Guest(eventId, name, contactInfo, guestCount, communityId);
     }
 
-    public void Confirm()
+    public Result Confirm()
     {
+        if (Status != GuestStatus.Pending)
+            return new ValidationError(
+                nameof(GuestStatus),
+                $"Cannot confirm a guest with status {Status}.");
+
         Status = GuestStatus.Confirmed;
+        return Result.Success();
     }
 
-    public void Cancel()
+    public Result Cancel()
     {
+        if (Status == GuestStatus.Cancelled)
+            return new ValidationError(
+                nameof(GuestStatus),
+                "Guest is already cancelled.");
+
         Status = GuestStatus.Cancelled;
+        return Result.Success();
     }
 }
