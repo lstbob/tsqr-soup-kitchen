@@ -10,7 +10,8 @@ public sealed class LoginCachingHandler() : DelegatingHandler(new HttpClientHand
     private const int MaxAttempts = 4;
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
-    private static readonly Dictionary<string, string> CachedBodies = new();
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(2);
+    private static readonly Dictionary<string, (string Body, DateTime StoredAt)> CachedBodies = new();
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -23,9 +24,9 @@ public sealed class LoginCachingHandler() : DelegatingHandler(new HttpClientHand
         await Gate.WaitAsync(cancellationToken);
         try
         {
-            if (CachedBodies.TryGetValue(requestBody, out var cached))
+            if (CachedBodies.TryGetValue(requestBody, out var cached) && DateTime.UtcNow - cached.StoredAt < CacheLifetime)
             {
-                return Ok(cached);
+                return Ok(cached.Body);
             }
 
             for (var attempt = 1; ; attempt++)
@@ -50,7 +51,7 @@ public sealed class LoginCachingHandler() : DelegatingHandler(new HttpClientHand
 
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
                 response.Dispose();
-                CachedBodies[requestBody] = body;
+                CachedBodies[requestBody] = (body, DateTime.UtcNow);
                 return Ok(body);
             }
         }
