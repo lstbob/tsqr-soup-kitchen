@@ -1,0 +1,6 @@
+namespace TSQR.SoupKitchen.E2E.Support;
+
+public sealed class SoupKitchenState
+{
+    public string? EventId { get; set; }
+}
