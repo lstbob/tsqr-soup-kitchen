@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TSQR.Common.Authorization;
 using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Application.VolunteerCommands;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
@@ -30,6 +31,7 @@ public sealed class VolunteersReadController(
 [ApiController]
 [Route("api/volunteers")]
 [Authorize]
+[Authorize(Policy = Permissions.SoupKitchenManage)]
 public sealed class VolunteersCommandController(
     IInteractor<CreateVolunteerCommand, Result<VolunteerId>> createVolunteer,
     IInteractor<TransitionVolunteerCommand, Result> transitionVolunteer
