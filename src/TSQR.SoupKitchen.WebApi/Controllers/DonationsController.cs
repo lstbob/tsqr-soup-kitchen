@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TSQR.Common.Authorization;
 using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Application.DonationCommands;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
@@ -29,6 +30,7 @@ public sealed class DonationsReadController(
 [ApiController]
 [Route("api/donations")]
 [Authorize]
+[Authorize(Policy = Permissions.SoupKitchenManage)]
 public sealed class DonationsCommandController(
     IInteractor<CreateDonationCommand, Result<DonationId>> createDonation,
     IInteractor<CorrectDonationQuantityCommand, Result> correctDonationQuantity

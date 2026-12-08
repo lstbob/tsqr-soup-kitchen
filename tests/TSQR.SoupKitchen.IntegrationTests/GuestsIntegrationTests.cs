@@ -9,7 +9,7 @@ public sealed class GuestsIntegrationTests(SoupKitchenApiFixture fixture) : Inte
     [Fact]
     public async Task Create_ReturnsIdAndListsGuest()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var eventId = await CreateEventAsync(client, "Guest event");
 
         var response = await client.PostAsJsonAsync(
@@ -32,8 +32,8 @@ public sealed class GuestsIntegrationTests(SoupKitchenApiFixture fixture) : Inte
     [Fact]
     public async Task List_Pages()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
-        using var other = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
+        using var other = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var eventId = await CreateEventAsync(client, "Paged guests");
         var otherEventId = await CreateEventAsync(other, "Other guests");
         var created = new List<int>();

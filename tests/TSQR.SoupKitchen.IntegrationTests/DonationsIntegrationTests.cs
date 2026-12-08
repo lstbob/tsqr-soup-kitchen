@@ -9,7 +9,7 @@ public sealed class DonationsIntegrationTests(SoupKitchenApiFixture fixture) : I
     [Fact]
     public async Task Create_ReturnsIdAndListsDonation()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var eventId = await CreateEventAsync(client, "Donation event");
 
         var response = await client.PostAsJsonAsync(
@@ -33,8 +33,8 @@ public sealed class DonationsIntegrationTests(SoupKitchenApiFixture fixture) : I
     [Fact]
     public async Task List_Pages()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
-        using var other = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
+        using var other = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var eventId = await CreateEventAsync(client, "Paged donations");
         var otherEventId = await CreateEventAsync(other, "Other donations");
         var created = new List<int>();

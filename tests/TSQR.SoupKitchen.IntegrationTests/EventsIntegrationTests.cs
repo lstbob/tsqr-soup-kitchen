@@ -10,7 +10,7 @@ public sealed class EventsIntegrationTests(SoupKitchenApiFixture fixture) : Inte
     [Fact]
     public async Task Create_ReturnsIdAndPersistsPlannedEvent()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
 
         var id = await CreateEventAsync(client, "Harvest soup", maxGuests: 40);
 
@@ -25,8 +25,8 @@ public sealed class EventsIntegrationTests(SoupKitchenApiFixture fixture) : Inte
     [Fact]
     public async Task List_PagesAndIsolatesByCommunity()
     {
-        using var communityA = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
-        using var communityB = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var communityA = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
+        using var communityB = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var ownIds = new[]
         {
             await CreateEventAsync(communityA, "A one"),
@@ -55,8 +55,8 @@ public sealed class EventsIntegrationTests(SoupKitchenApiFixture fixture) : Inte
     [Fact]
     public async Task GetById_FromOtherCommunity_ReturnsNotFound()
     {
-        using var owner = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
-        using var stranger = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var owner = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
+        using var stranger = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var id = await CreateEventAsync(owner, "Private event");
 
         var response = await stranger.GetAsync($"/api/events/{id}");
@@ -67,7 +67,7 @@ public sealed class EventsIntegrationTests(SoupKitchenApiFixture fixture) : Inte
     [Fact]
     public async Task Activate_ChangesStatusToActive()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var id = await CreateEventAsync(client, "Activate me");
 
         var response = await client.PostAsync($"/api/events/{id}/activate", null);

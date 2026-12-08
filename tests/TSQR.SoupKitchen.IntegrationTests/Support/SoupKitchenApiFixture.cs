@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using DotNet.Testcontainers.Containers;
+using TSQR.Common.Authorization;
 using Testcontainers.PostgreSql;
 
 namespace TSQR.SoupKitchen.IntegrationTests.Support;
@@ -59,6 +60,9 @@ public sealed class SoupKitchenApiFixture : IAsyncLifetime
             TestTokens.Create(communityId, permissions, audience));
         return client;
     }
+
+    public HttpClient CreateManagerClient(int? communityId) =>
+        CreateClient(communityId, [Permissions.SoupKitchenManage]);
 
     public HttpClient CreateAnonymousClient() => factory!.CreateClient();
 

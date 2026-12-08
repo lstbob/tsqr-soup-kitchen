@@ -10,7 +10,7 @@ public sealed class ConcurrencyIntegrationTests(SoupKitchenApiFixture fixture) :
     [Fact]
     public async Task Activate_WhenRowVersionIsStale_Returns409()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var id = await CreateEventAsync(client, "Stale event");
 
         HttpResponseMessage response;
