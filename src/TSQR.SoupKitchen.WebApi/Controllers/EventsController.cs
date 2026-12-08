@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TSQR.Common.Authorization;
 using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Application.EventCommands;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
@@ -39,6 +40,7 @@ public sealed class EventsController(
 [ApiController]
 [Route("api/events")]
 [Authorize]
+[Authorize(Policy = Permissions.SoupKitchenManage)]
 public sealed class EventsCommandController(
     IInteractor<CreateEventCommand, Result<EventId>> createEvent,
     IInteractor<UpdateEventCommand, Result> updateEvent,

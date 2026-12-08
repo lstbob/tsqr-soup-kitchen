@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TSQR.Common.Authorization;
 using TSQR.SoupKitchen.Application.MealCommands;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 using TSQR.SoupKitchen.WebApi.Controllers.Dtos;
@@ -29,6 +30,7 @@ public sealed class MealsReadController(
 [ApiController]
 [Route("api/meals")]
 [Authorize]
+[Authorize(Policy = Permissions.SoupKitchenManage)]
 public sealed class MealsCommandController(
     IInteractor<CreateMealCommand, Result<MealId>> createMeal
 ) : CommunityControllerBase

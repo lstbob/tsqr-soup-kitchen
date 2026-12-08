@@ -10,6 +10,7 @@ public sealed class SoupKitchenSteps(ScenarioState state, SoupKitchenState kitch
 {
     private const string Events = "/api/soup-kitchen/events";
     private const string Guests = "/api/soup-kitchen/guests";
+    private const string Volunteers = "/api/soup-kitchen/volunteers";
     private const string Donations = "/api/soup-kitchen/donations";
 
     [Given("an event named {string} exists")]
@@ -47,6 +48,17 @@ public sealed class SoupKitchenSteps(ScenarioState state, SoupKitchenState kitch
                 name,
                 contactInfo = "guest@example.org",
                 guestCount,
+            }));
+
+    [When("I register member {int} as a volunteer cook at the event")]
+    public Task WhenIRegisterAVolunteer(int memberId) =>
+        api.WhenIPost(
+            Volunteers,
+            JsonSerializer.Serialize(new
+            {
+                eventId = RequiredEventIdNumber(),
+                memberId,
+                role = 1,
             }));
 
     [When("I record a donation of {int} {string} from {string} at the event")]
