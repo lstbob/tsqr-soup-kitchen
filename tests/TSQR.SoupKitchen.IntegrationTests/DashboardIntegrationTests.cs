@@ -9,8 +9,8 @@ public sealed class DashboardIntegrationTests(SoupKitchenApiFixture fixture) : I
     [Fact]
     public async Task Stats_CountOnlyTheCommunityRows()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
-        using var other = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
+        using var other = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var eventId = await CreateEventAsync(client, "Stats event");
         await ReadIdAsync(await client.PostAsJsonAsync(
             "/api/guests", new CreateGuestRequest(eventId, "Group", null, 3)));

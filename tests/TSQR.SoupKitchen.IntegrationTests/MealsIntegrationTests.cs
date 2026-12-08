@@ -9,7 +9,7 @@ public sealed class MealsIntegrationTests(SoupKitchenApiFixture fixture) : Integ
     [Fact]
     public async Task Create_ReturnsIdAndListsMeal()
     {
-        using var client = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var eventId = await CreateEventAsync(client, "Meal event");
 
         var response = await client.PostAsJsonAsync(
@@ -34,8 +34,8 @@ public sealed class MealsIntegrationTests(SoupKitchenApiFixture fixture) : Integ
     public async Task List_Pages()
     {
         var communityId = SoupKitchenApiFixture.NextCommunityId();
-        using var client = Fixture.CreateClient(communityId);
-        using var other = Fixture.CreateClient(SoupKitchenApiFixture.NextCommunityId());
+        using var client = Fixture.CreateManagerClient(communityId);
+        using var other = Fixture.CreateManagerClient(SoupKitchenApiFixture.NextCommunityId());
         var eventId = await CreateEventAsync(client, "Paged meals");
         var otherEventId = await CreateEventAsync(other, "Other meals");
         foreach (var name in new[] { "Bread", "Salad", "Stew" })
