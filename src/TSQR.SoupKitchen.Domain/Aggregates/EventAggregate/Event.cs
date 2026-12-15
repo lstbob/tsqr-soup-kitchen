@@ -21,7 +21,12 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
     public IReadOnlyList<Volunteer> Volunteers => _volunteers;
     public IReadOnlyList<Donation> Donations => _donations;
 
-    private Event() : base(default!) { }
+    private Event() : base(default!)
+    {
+        Name = string.Empty;
+        Description = string.Empty;
+        Location = string.Empty;
+    }
 
     internal Event(
         string name,

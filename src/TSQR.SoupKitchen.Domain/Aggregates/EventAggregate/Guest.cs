@@ -10,7 +10,10 @@ public sealed class Guest : Entity<GuestId>
     public DateTime RegisteredAt { get; private set; }
     public int CommunityId { get; private set; }
 
-    private Guest() : base(default!) { }
+    private Guest() : base(default!)
+    {
+        Name = string.Empty;
+    }
 
     internal Guest(int eventId, string name, string? contactInfo, int guestCount, int communityId)
         : base(new GuestId(0))

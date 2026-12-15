@@ -10,7 +10,11 @@ public sealed class Meal : Entity<MealId>
     public int QuantityPrepared { get; private set; }
     public int CommunityId { get; private set; }
 
-    private Meal() : base(default!) { }
+    private Meal() : base(default!)
+    {
+        Name = string.Empty;
+        Description = string.Empty;
+    }
 
     internal Meal(int eventId, string name, string description, MealCategory category, int quantityNeeded, int quantityPrepared, int communityId)
         : base(new MealId(0))
