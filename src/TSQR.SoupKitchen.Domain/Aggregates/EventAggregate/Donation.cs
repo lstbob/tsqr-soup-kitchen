@@ -10,7 +10,11 @@ public sealed class Donation : Entity<DonationId>
     public string? Notes { get; private set; }
     public int CommunityId { get; private set; }
 
-    private Donation() : base(default!) { }
+    private Donation() : base(default!)
+    {
+        DonorName = string.Empty;
+        Item = string.Empty;
+    }
 
     internal Donation(int eventId, string donorName, string item, int quantity, string? notes, int communityId)
         : base(new DonationId(0))
