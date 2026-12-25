@@ -48,7 +48,13 @@ public sealed class DonationsCommandController(
                 request.Notes,
                 CommunityId));
         if (!result.IsSuccess)
+        {
+            if (result.Error is NotFoundError)
+                return NotFound(new ErrorResponse(result.Error.Code, result.Error.Message));
+
             return BadRequest(new ErrorResponse("CreateFailed", result.Error?.Message ?? "Failed to record donation"));
+        }
+
         return Ok(new { id = ((DonationId)result.Value!).Value });
     }
 

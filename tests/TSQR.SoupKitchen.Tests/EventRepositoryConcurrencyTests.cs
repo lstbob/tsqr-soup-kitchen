@@ -47,14 +47,27 @@ public sealed class EventRepositoryConcurrencyTests
         Assert.Equal(1, connection.ExecuteCalls);
     }
 
+    [Fact]
+    public void Delete_SoftDeletesDonationsOfTheEvent()
+    {
+        var connection = new FakeSqlConnection();
+        var repository = NewRepository(connection);
+
+        repository.Delete(NewEvent());
+
+        var statement = Assert.Single(
+            connection.ExecutedSql,
+            sql => sql.Contains("UPDATE Donations SET DeletedAt = NOW()", StringComparison.Ordinal));
+        Assert.Contains("WHERE EventId = @EventId", statement);
+    }
+
     private static EventRepository NewRepository(ISqlConnection connection) =>
         new(
             new FakeSqlUnitOfWork(connection),
             new EventMapping(),
             new MealMapping(),
             new GuestMapping(),
-            new VolunteerMapping(),
-            new DonationMapping());
+            new VolunteerMapping());
 
     private static Event NewEvent()
     {
@@ -84,6 +97,7 @@ public sealed class EventRepositoryConcurrencyTests
         public long ScalarLongResult { get; set; }
         public int ExecuteResult { get; set; } = 1;
         public int ExecuteCalls { get; private set; }
+        public List<string> ExecutedSql { get; } = [];
 
         public Task<IEnumerable<T>> QueryAsync<T>(string sql, object? parameters = null) =>
             Task.FromResult(Enumerable.Empty<T>());
@@ -107,6 +121,7 @@ public sealed class EventRepositoryConcurrencyTests
         public int Execute(string sql, object? parameters = null)
         {
             ExecuteCalls++;
+            ExecutedSql.Add(sql);
             return ExecuteResult;
         }
 

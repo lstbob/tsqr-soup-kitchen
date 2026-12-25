@@ -61,18 +61,33 @@ public sealed class SoupKitchenSteps(ScenarioState state, SoupKitchenState kitch
                 role = 1,
             }));
 
+    private const int MissingId = 999_999_999;
+
     [When("I record a donation of {int} {string} from {string} at the event")]
     public Task WhenIRecordADonation(int quantity, string item, string donorName) =>
-        api.WhenIPost(
-            Donations,
-            JsonSerializer.Serialize(new
-            {
-                eventId = RequiredEventIdNumber(),
-                donorName,
-                item,
-                quantity,
-                notes = "Recorded by the e2e tests",
-            }));
+        RecordDonation(RequiredEventIdNumber(), quantity, item, donorName);
+
+    [Given("I record a donation of {int} {string} from {string} at the event")]
+    public async Task GivenIRecordADonation(int quantity, string item, string donorName)
+    {
+        await RecordDonation(RequiredEventIdNumber(), quantity, item, donorName);
+        Assert.True(kitchen.DonationId is not null,
+            $"The donation was not recorded. Status {(int)state.Response!.StatusCode}: {state.Body}");
+    }
+
+    [When("I record a donation of {int} {string} from {string} at an event that does not exist")]
+    public Task WhenIRecordADonationAtAMissingEvent(int quantity, string item, string donorName) =>
+        RecordDonation(MissingId, quantity, item, donorName);
+
+    [When("I correct the quantity of the donation to {int}")]
+    public Task WhenICorrectTheQuantity(int quantity) =>
+        CorrectQuantity(
+            kitchen.DonationId ?? throw new InvalidOperationException("No donation was recorded in this scenario."),
+            quantity);
+
+    [When("I correct the quantity of a donation that does not exist at the event to {int}")]
+    public Task WhenICorrectTheQuantityOfAMissingDonation(int quantity) =>
+        CorrectQuantity(MissingId.ToString(CultureInfo.InvariantCulture), quantity);
 
     [When("I list the guests of the event")]
     public Task WhenIListTheGuests() => api.WhenIGet($"{Guests}?eventId={RequiredEventId()}&pageSize=100");
@@ -112,6 +127,32 @@ public sealed class SoupKitchenSteps(ScenarioState state, SoupKitchenState kitch
             kitchen.EventId = IdText(json.RootElement.GetProperty("id"));
         }
     }
+
+    private async Task RecordDonation(int eventId, int quantity, string item, string donorName)
+    {
+        await api.WhenIPost(
+            Donations,
+            JsonSerializer.Serialize(new
+            {
+                eventId,
+                donorName,
+                item,
+                quantity,
+                notes = "Recorded by the e2e tests",
+            }));
+
+        kitchen.DonationId = null;
+        if ((int)state.Response!.StatusCode == 200)
+        {
+            using var json = JsonDocument.Parse(state.Body!);
+            kitchen.DonationId = IdText(json.RootElement.GetProperty("id"));
+        }
+    }
+
+    private Task CorrectQuantity(string donationId, int quantity) =>
+        api.WhenIPost(
+            $"{Donations}/{donationId}/quantity",
+            JsonSerializer.Serialize(new { eventId = RequiredEventIdNumber(), quantity }));
 
     private void AssertCreated(string what) =>
         Assert.True(kitchen.EventId is not null,

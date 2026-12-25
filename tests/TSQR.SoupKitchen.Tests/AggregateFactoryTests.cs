@@ -1,5 +1,6 @@
 using TSQR.Common.Errors;
 using TSQR.Common.Results;
+using TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 namespace TSQR.SoupKitchen.Tests;

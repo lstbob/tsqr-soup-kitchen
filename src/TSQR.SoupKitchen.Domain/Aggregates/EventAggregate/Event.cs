@@ -14,12 +14,10 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
     private readonly List<Meal> _meals = [];
     private readonly List<Guest> _guests = [];
     private readonly List<Volunteer> _volunteers = [];
-    private readonly List<Donation> _donations = [];
 
     public IReadOnlyList<Meal> Meals => _meals;
     public IReadOnlyList<Guest> Guests => _guests;
     public IReadOnlyList<Volunteer> Volunteers => _volunteers;
-    public IReadOnlyList<Donation> Donations => _donations;
 
     private Event() : base(default!)
     {
@@ -243,48 +241,6 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
         return result.Value;
     }
 
-    public Result<Donation> AddDonation(
-        string donorName,
-        string item,
-        int quantity,
-        string? notes,
-        int communityId)
-    {
-        if (Id.Value <= 0)
-            return new ValidationError(nameof(Id), "Event must be persisted before adding donations.");
-
-        if (communityId != CommunityId)
-            return new ValidationError(nameof(communityId), "Donation community must match the event community.");
-
-        var result = Donation.Create(Id.Value, donorName, item, quantity, notes, communityId);
-        if (result.IsFailure)
-            return result.Error;
-
-        _donations.Add(result.Value);
-        AddDomainEvent(new DonationReceivedDomainEvent(Id, result.Value.DonorName, result.Value.Item, result.Value.Quantity, communityId));
-        return result.Value;
-    }
-
-    public Result CorrectDonationQuantity(DonationId donationId, int quantity)
-    {
-        var donation = _donations.FirstOrDefault(d => d.Id.Equals(donationId));
-        if (donation is null)
-            return new ValidationError(nameof(donationId), "Donation not found for this event.");
-
-        var previousQuantity = donation.Quantity;
-        var result = donation.CorrectQuantity(quantity);
-        if (result.IsFailure)
-            return result;
-
-        AddDomainEvent(new DonationQuantityCorrectedDomainEvent(
-            Id,
-            donation.Id,
-            previousQuantity,
-            donation.Quantity,
-            CommunityId));
-        return Result.Success();
-    }
-
     internal void MarkCreated()
     {
         AddDomainEvent(new EventCreatedDomainEvent(Id, Name, CommunityId));
@@ -306,11 +262,5 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
     {
         _volunteers.Clear();
         _volunteers.AddRange(volunteers);
-    }
-
-    internal void LoadDonations(IEnumerable<Donation> donations)
-    {
-        _donations.Clear();
-        _donations.AddRange(donations);
     }
 }
