@@ -23,17 +23,3 @@ public sealed record VolunteerSignedUpDomainEvent(
     int MemberId,
     VolunteerRole Role,
     int CommunityId) : DomainEvent;
-
-public sealed record DonationReceivedDomainEvent(
-    EventId EventId,
-    string DonorName,
-    string Item,
-    int Quantity,
-    int CommunityId) : DomainEvent;
-
-public sealed record DonationQuantityCorrectedDomainEvent(
-    EventId EventId,
-    DonationId DonationId,
-    int PreviousQuantity,
-    int NewQuantity,
-    int CommunityId) : DomainEvent;

@@ -7,26 +7,28 @@ public record CorrectDonationQuantityCommand(
     int CommunityId);
 
 public sealed class CorrectDonationQuantityCommandHandler(
-    IRepository<Event, EventId> events,
+    IEventLookup events,
+    IRepository<Donation, DonationId> donations,
     IDomainEventDispatcher dispatcher) : IInteractor<CorrectDonationQuantityCommand, Result>
 {
     public async Task<Result> ExecuteAsync(CorrectDonationQuantityCommand request, CancellationToken ct = default)
     {
-        var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
-        if (@event is null || @event.CommunityId != request.CommunityId)
+        if (!await events.ExistsInCommunityAsync(new EventId(request.EventId), request.CommunityId, ct))
             return new NotFoundError("EventNotFound", "Event not found.");
 
-        var donation = @event.Donations.FirstOrDefault(d => d.Id.Value == request.DonationId);
-        if (donation is null)
+        var donation = await donations.GetByIdAsync(new DonationId(request.DonationId), ct);
+        if (donation is null
+            || donation.CommunityId != request.CommunityId
+            || donation.EventId != request.EventId)
             return new NotFoundError("DonationNotFound", "Donation not found.");
 
-        var correctResult = @event.CorrectDonationQuantity(donation.Id, request.Quantity);
+        var correctResult = donation.CorrectQuantity(request.Quantity);
         if (correctResult.IsFailure)
             return correctResult;
 
-        events.Update(@event);
-        await events.UnitOfWork.SaveChangesAsync(ct);
-        await DomainEventDispatch.DispatchPostCommitAsync(@event, dispatcher, ct);
+        donations.Update(donation);
+        await donations.UnitOfWork.SaveChangesAsync(ct);
+        await DomainEventDispatch.DispatchPostCommitAsync(donation, dispatcher, ct);
         return Result.Success();
     }
 }

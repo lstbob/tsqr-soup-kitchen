@@ -1,4 +1,4 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
+namespace TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
 
 public sealed class DonationId(int value) : ValueObject, IIntegerId
 {
