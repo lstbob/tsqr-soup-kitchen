@@ -1,4 +1,6 @@
 using TSQR.Common.Errors;
+using System.Reflection;
+using TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
 namespace TSQR.SoupKitchen.Tests;
@@ -264,26 +266,21 @@ public class EventTests
         var guest = soupKitchenEvent.AddGuest("Ada", "ada@example.com", 2, 1);
         var volunteer = soupKitchenEvent.AddVolunteer(
             42, VolunteerRole.Cook, 4.5m, "Arrive early", 1);
-        var donation = soupKitchenEvent.AddDonation("Grace", "Bread", 6, "Fresh", 1);
 
         Assert.True(meal.IsSuccess);
         Assert.True(guest.IsSuccess);
         Assert.True(volunteer.IsSuccess);
-        Assert.True(donation.IsSuccess);
         Assert.Single(soupKitchenEvent.Meals);
         Assert.Single(soupKitchenEvent.Guests);
         Assert.Single(soupKitchenEvent.Volunteers);
-        Assert.Single(soupKitchenEvent.Donations);
         Assert.Equal(10, meal.Value.EventId);
         Assert.Equal(10, guest.Value.EventId);
         Assert.Equal(10, volunteer.Value.EventId);
-        Assert.Equal(10, donation.Value.EventId);
         Assert.Collection(
             soupKitchenEvent.DomainEvents,
             domainEvent => Assert.IsType<MealAddedDomainEvent>(domainEvent),
             domainEvent => Assert.IsType<GuestRegisteredDomainEvent>(domainEvent),
-            domainEvent => Assert.IsType<VolunteerSignedUpDomainEvent>(domainEvent),
-            domainEvent => Assert.IsType<DonationReceivedDomainEvent>(domainEvent));
+            domainEvent => Assert.IsType<VolunteerSignedUpDomainEvent>(domainEvent));
     }
 
     [Fact]
@@ -398,6 +395,63 @@ public class EventTests
         var result = soupKitchenEvent.AddGuest("Ada", null, 1000, communityId: 1);
 
         Assert.True(result.IsSuccess);
+        Assert.Single(soupKitchenEvent.Guests);
+    }
+
+    [Fact]
+    public void Event_HasNoReferenceToDonation()
+    {
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic
+            | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var members = typeof(Event).GetMembers(all);
+        var offending = new List<string>();
+
+        foreach (var member in members)
+        {
+            if (member.Name.Contains("Donation", StringComparison.OrdinalIgnoreCase))
+                offending.Add(member.Name);
+
+            var types = new List<Type>();
+            switch (member)
+            {
+                case FieldInfo field:
+                    types.Add(field.FieldType);
+                    break;
+                case PropertyInfo property:
+                    types.Add(property.PropertyType);
+                    break;
+                case MethodBase method:
+                    types.AddRange(method.GetParameters().Select(p => p.ParameterType));
+                    if (method is MethodInfo info)
+                        types.Add(info.ReturnType);
+                    break;
+            }
+
+            if (types.Any(RefersToDonation))
+                offending.Add(member.Name);
+        }
+
+        Assert.Empty(offending);
+    }
+
+    private static bool RefersToDonation(Type type) =>
+        type == typeof(Donation)
+        || type == typeof(DonationId)
+        || (type.HasElementType && RefersToDonation(type.GetElementType()!))
+        || (type.IsGenericType && type.GetGenericArguments().Any(RefersToDonation));
+
+    [Fact]
+    public void RegisterGuest_WhenCapacityWouldBeExceeded_IsRejected()
+    {
+        var soupKitchenEvent = NewEvent(maxGuests: 4);
+        soupKitchenEvent.SetAssignedId(new EventId(10));
+        Assert.True(soupKitchenEvent.AddGuest("Ada", null, 3, communityId: 1).IsSuccess);
+
+        var result = soupKitchenEvent.AddGuest("Grace", null, 2, communityId: 1);
+
+        Assert.True(result.IsFailure);
+        var error = Assert.IsType<ValidationError>(result.Error);
+        Assert.Equal("guestCount", error.Code);
         Assert.Single(soupKitchenEvent.Guests);
     }
 
