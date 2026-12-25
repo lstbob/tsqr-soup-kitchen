@@ -7,3 +7,4 @@ global using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 // EventId clashes with Microsoft.Extensions.Logging.EventId; alias resolves it.
 global using EventId = TSQR.SoupKitchen.Domain.Aggregates.EventAggregate.EventId;
 global using Event = TSQR.SoupKitchen.Domain.Aggregates.EventAggregate.Event;
+global using TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;

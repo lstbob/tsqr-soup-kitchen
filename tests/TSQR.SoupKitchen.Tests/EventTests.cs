@@ -10,7 +10,7 @@ public class EventTests
     [Fact]
     public void Create_SetsPlannedDefaults()
     {
-        var eventDate = new DateTime(2026, 12, 24, 18, 0, 0, DateTimeKind.Utc);
+        var eventDate = DateTime.UtcNow.Date.AddDays(30).AddHours(18);
         var before = DateTime.UtcNow;
 
         var createResult = Event.Create(

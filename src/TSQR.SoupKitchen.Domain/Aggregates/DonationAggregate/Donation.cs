@@ -1,6 +1,8 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
+using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
-public sealed class Donation : Entity<DonationId>
+namespace TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
+
+public sealed class Donation : Entity<DonationId>, IAggregateRoot
 {
     public int EventId { get; private set; }
     public string DonorName { get; private set; }
@@ -56,7 +58,9 @@ public sealed class Donation : Entity<DonationId>
         if (communityResult.IsFailure)
             return communityResult.Error;
 
-        return new Donation(eventId, donorName, item, quantity, notes, communityId);
+        var donation = new Donation(eventId, donorName, item, quantity, notes, communityId);
+        donation.AddDomainEvent(new DonationReceivedDomainEvent(new EventId(eventId), donorName, item, quantity, communityId));
+        return donation;
     }
 
     public Result CorrectQuantity(int quantity)
@@ -65,7 +69,9 @@ public sealed class Donation : Entity<DonationId>
         if (quantityResult.IsFailure)
             return quantityResult.Error;
 
+        var previousQuantity = Quantity;
         Quantity = quantity;
+        AddDomainEvent(new DonationQuantityCorrectedDomainEvent(new EventId(EventId), Id, previousQuantity, quantity, CommunityId));
         return Result.Success();
     }
 }

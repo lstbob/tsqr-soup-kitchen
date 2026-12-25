@@ -236,7 +236,7 @@ public class DonationCommandHandlerTests
         var failed = Assert.Single(outcomes, o => o.Exception is not null);
         var conflict = Assert.IsType<ConcurrencyConflictException>(failed.Exception);
         Assert.Equal("Donations", conflict.EntityName);
-        Assert.True(succeeded.Result!.IsSuccess);
+        Assert.True(succeeded.Result!.Value.IsSuccess);
         Assert.Equal(succeeded.Quantity, donations.StoredQuantity(31));
     }
 

@@ -52,6 +52,8 @@ builder.Services.AddSingleton<ISqlEntityMapping<Guest>, GuestMapping>();
 
 // Register repositories
 builder.Services.AddScoped<IRepository<Event, EventId>, EventRepository>();
+builder.Services.AddScoped<IRepository<Donation, DonationId>, DonationRepository>();
+builder.Services.AddScoped<IEventLookup, EventLookup>();
 
 builder.Services.AddScoped<IDashboardQueries, DashboardQueries>();
 
