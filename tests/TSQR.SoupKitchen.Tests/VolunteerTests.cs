@@ -1,5 +1,6 @@
 using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
+using TSQR.SoupKitchen.Domain.Aggregates.VolunteerShiftAggregate;
 
 namespace TSQR.SoupKitchen.Tests;
 
@@ -8,7 +9,7 @@ public class VolunteerTests
     [Fact]
     public void Constructor_SetsPendingDefaults()
     {
-        var createResult = Volunteer.Create(
+        var createResult = VolunteerShift.Create(
             eventId: 3,
             memberId: 42,
             role: VolunteerRole.Cook,
@@ -26,6 +27,28 @@ public class VolunteerTests
         Assert.Equal("Arrive early", volunteer.Notes);
         Assert.Equal(7, volunteer.CommunityId);
         Assert.Equal(VolunteerStatus.Pending, volunteer.Status);
+    }
+
+    [Fact]
+    public void Create_RaisesVolunteerSignedUpDomainEvent()
+    {
+        var result = VolunteerShift.Create(3, 42, VolunteerRole.Cook, 4.5m, null, 7);
+
+        Assert.True(result.IsSuccess);
+        var signedUp = Assert.IsType<VolunteerSignedUpDomainEvent>(Assert.Single(result.Value.DomainEvents));
+        Assert.Equal(3, signedUp.EventId.Value);
+        Assert.Equal(42, signedUp.MemberId);
+        Assert.Equal(VolunteerRole.Cook, signedUp.Role);
+        Assert.Equal(7, signedUp.CommunityId);
+    }
+
+    [Fact]
+    public void VolunteerShift_IsAggregateRootWithEventId()
+    {
+        Assert.True(typeof(IAggregateRoot).IsAssignableFrom(typeof(VolunteerShift)));
+        var eventId = typeof(VolunteerShift).GetProperty(nameof(VolunteerShift.EventId));
+        Assert.NotNull(eventId);
+        Assert.Equal(typeof(int), eventId.PropertyType);
     }
 
     [Fact]
@@ -79,9 +102,9 @@ public class VolunteerTests
         Assert.Equal(VolunteerStatus.Cancelled, volunteer.Status);
     }
 
-    private static Volunteer NewVolunteer()
+    private static VolunteerShift NewVolunteer()
     {
-        var result = Volunteer.Create(1, 2, VolunteerRole.Server, null, null, 1);
+        var result = VolunteerShift.Create(1, 2, VolunteerRole.Server, null, null, 1);
         Assert.True(result.IsSuccess);
         return result.Value;
     }

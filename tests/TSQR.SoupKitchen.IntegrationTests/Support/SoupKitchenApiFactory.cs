@@ -6,12 +6,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TSQR.SoupKitchen.Domain;
 using TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
+using TSQR.SoupKitchen.Domain.Aggregates.VolunteerShiftAggregate;
 using TSQR.SoupKitchen.Infrastructure.Dapper.Repositories;
 using TSQR.SoupKitchen.WebApi.Controllers;
 
 namespace TSQR.SoupKitchen.IntegrationTests.Support;
 
-internal sealed class SoupKitchenApiFactory(string connectionString, RowVersionBumpSwitch bump, DonationLoadGate donationGate)
+internal sealed class SoupKitchenApiFactory(string connectionString, RowVersionBumpSwitch bump, DonationLoadGate donationGate, DonationLoadGate volunteerGate)
     : WebApplicationFactory<CommunityControllerBase>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -27,6 +28,11 @@ internal sealed class SoupKitchenApiFactory(string connectionString, RowVersionB
                 new GatedDonationRepository(
                     ActivatorUtilities.CreateInstance<DonationRepository>(sp),
                     sp.GetRequiredService<DonationLoadGate>()));
+            services.RemoveAll<IVolunteerShiftRepository>();
+            services.AddScoped<IVolunteerShiftRepository>(sp =>
+                new GatedVolunteerShiftRepository(
+                    ActivatorUtilities.CreateInstance<VolunteerShiftRepository>(sp),
+                    volunteerGate));
             services.RemoveAll<IRepository<Event, EventId>>();
             services.AddScoped<IRepository<Event, EventId>>(sp =>
                 new RowVersionBumpingEventRepository(

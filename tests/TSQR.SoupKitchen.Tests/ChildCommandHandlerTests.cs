@@ -2,7 +2,6 @@ using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Application.EventCommands;
 using TSQR.SoupKitchen.Application.GuestCommands;
 using TSQR.SoupKitchen.Application.MealCommands;
-using TSQR.SoupKitchen.Application.VolunteerCommands;
 using TSQR.SoupKitchen.Domain;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
@@ -41,43 +40,6 @@ public class ChildCommandHandlerTests
         Assert.Equal(1, repository.UpdateCalls);
         Assert.Single(repository.Event!.Meals);
         Assert.IsType<MealAddedDomainEvent>(Assert.Single(dispatcher.PostCommitDispatched));
-    }
-
-    [Fact]
-    public async Task CreateVolunteer_AddsVolunteerToEventAggregate()
-    {
-        var repository = new FakeEventRepository(NewEvent());
-        var dispatcher = new RecordingDomainEventDispatcher();
-        var handler = new CreateVolunteerCommandHandler(repository, dispatcher);
-
-        var result = await handler.ExecuteAsync(
-            new CreateVolunteerCommand(EventId: 5, MemberId: 42, Role: 1, HoursScheduled: 4.5m, Notes: null, CommunityId: 4));
-
-        Assert.True(result.IsSuccess);
-        Assert.Equal(1, repository.UpdateCalls);
-        Assert.Single(repository.Event!.Volunteers);
-        Assert.IsType<VolunteerSignedUpDomainEvent>(Assert.Single(dispatcher.PostCommitDispatched));
-    }
-
-    [Fact]
-    public async Task CreateVolunteer_DuplicateMember_ReturnsValidationErrorWithoutSaving()
-    {
-        var eventAggregate = NewEvent();
-        eventAggregate.AddVolunteer(42, VolunteerRole.Cook, 4.5m, null, 4);
-        var repository = new FakeEventRepository(eventAggregate);
-        var dispatcher = new RecordingDomainEventDispatcher();
-        var handler = new CreateVolunteerCommandHandler(repository, dispatcher);
-
-        var result = await handler.ExecuteAsync(
-            new CreateVolunteerCommand(EventId: 5, MemberId: 42, Role: 2, HoursScheduled: 2m, Notes: null, CommunityId: 4));
-
-        Assert.True(result.IsFailure);
-        var error = Assert.IsType<ValidationError>(result.Error);
-        Assert.Equal("memberId", error.Code);
-        Assert.Equal(0, repository.UpdateCalls);
-        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
-        Assert.Single(repository.Event!.Volunteers);
-        Assert.Empty(dispatcher.PostCommitDispatched);
     }
 
     [Fact]
@@ -140,31 +102,6 @@ public class ChildCommandHandlerTests
         Assert.Equal(0, repository.UpdateCalls);
         Assert.Equal(0, repository.UnitOfWork.SaveCalls);
         Assert.Empty(repository.Event!.Meals);
-        Assert.Empty(dispatcher.PostCommitDispatched);
-    }
-
-    [Fact]
-    public async Task CreateVolunteer_CrossCommunityEvent_ReturnsNotFoundWithoutSaving()
-    {
-        var repository = new FakeEventRepository(NewEvent());
-        var dispatcher = new RecordingDomainEventDispatcher();
-        var handler = new CreateVolunteerCommandHandler(repository, dispatcher);
-
-        var result = await handler.ExecuteAsync(
-            new CreateVolunteerCommand(
-                EventId: 5,
-                MemberId: 42,
-                Role: 1,
-                HoursScheduled: 4.5m,
-                Notes: null,
-                CommunityId: 5));
-
-        Assert.True(result.IsFailure);
-        var error = Assert.IsType<NotFoundError>(result.Error);
-        Assert.Equal("EventNotFound", error.Code);
-        Assert.Equal(0, repository.UpdateCalls);
-        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
-        Assert.Empty(repository.Event!.Volunteers);
         Assert.Empty(dispatcher.PostCommitDispatched);
     }
 
@@ -357,109 +294,11 @@ public class ChildCommandHandlerTests
         Assert.Equal(0, repository.UnitOfWork.SaveCalls);
     }
 
-    [Fact]
-    public async Task TransitionVolunteer_Confirm_UpdatesStatusAndSaves()
-    {
-        var eventAggregate = NewEvent();
-        var volunteer = AddVolunteer(eventAggregate, 21);
-        var repository = new FakeEventRepository(eventAggregate);
-        var handler = new TransitionVolunteerCommandHandler(repository, new RecordingDomainEventDispatcher());
-
-        var result = await handler.ExecuteAsync(
-            new TransitionVolunteerCommand(EventId: 5, VolunteerId: 21, VolunteerTransition.Confirm, CommunityId: 4));
-
-        Assert.True(result.IsSuccess);
-        Assert.Equal(VolunteerStatus.Confirmed, volunteer.Status);
-        Assert.Equal(1, repository.UpdateCalls);
-        Assert.Equal(1, repository.UnitOfWork.SaveCalls);
-    }
-
-    [Fact]
-    public async Task TransitionVolunteer_CancelConfirmedVolunteer_UpdatesStatusAndSaves()
-    {
-        var eventAggregate = NewEvent();
-        var volunteer = AddVolunteer(eventAggregate, 21);
-        Assert.True(volunteer.Confirm().IsSuccess);
-        var repository = new FakeEventRepository(eventAggregate);
-        var handler = new TransitionVolunteerCommandHandler(repository, new RecordingDomainEventDispatcher());
-
-        var result = await handler.ExecuteAsync(
-            new TransitionVolunteerCommand(EventId: 5, VolunteerId: 21, VolunteerTransition.Cancel, CommunityId: 4));
-
-        Assert.True(result.IsSuccess);
-        Assert.Equal(VolunteerStatus.Cancelled, volunteer.Status);
-        Assert.Equal(1, repository.UpdateCalls);
-        Assert.Equal(1, repository.UnitOfWork.SaveCalls);
-    }
-
-    [Fact]
-    public async Task TransitionVolunteer_IllegalTransition_ReturnsValidationErrorWithoutSaving()
-    {
-        var eventAggregate = NewEvent();
-        var volunteer = AddVolunteer(eventAggregate, 21);
-        Assert.True(volunteer.Cancel().IsSuccess);
-        var repository = new FakeEventRepository(eventAggregate);
-        var handler = new TransitionVolunteerCommandHandler(repository, new RecordingDomainEventDispatcher());
-
-        var result = await handler.ExecuteAsync(
-            new TransitionVolunteerCommand(EventId: 5, VolunteerId: 21, VolunteerTransition.Confirm, CommunityId: 4));
-
-        Assert.True(result.IsFailure);
-        Assert.IsType<ValidationError>(result.Error);
-        Assert.Equal(VolunteerStatus.Cancelled, volunteer.Status);
-        Assert.Equal(0, repository.UpdateCalls);
-        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
-    }
-
-    [Fact]
-    public async Task TransitionVolunteer_MissingVolunteer_ReturnsNotFoundWithoutSaving()
-    {
-        var eventAggregate = NewEvent();
-        AddVolunteer(eventAggregate, 21);
-        var repository = new FakeEventRepository(eventAggregate);
-        var handler = new TransitionVolunteerCommandHandler(repository, new RecordingDomainEventDispatcher());
-
-        var result = await handler.ExecuteAsync(
-            new TransitionVolunteerCommand(EventId: 5, VolunteerId: 99, VolunteerTransition.Confirm, CommunityId: 4));
-
-        Assert.True(result.IsFailure);
-        var error = Assert.IsType<NotFoundError>(result.Error);
-        Assert.Equal("VolunteerNotFound", error.Code);
-        Assert.Equal(0, repository.UpdateCalls);
-        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
-    }
-
-    [Fact]
-    public async Task TransitionVolunteer_CrossCommunity_ReturnsNotFoundWithoutSaving()
-    {
-        var eventAggregate = NewEvent();
-        AddVolunteer(eventAggregate, 21);
-        var repository = new FakeEventRepository(eventAggregate);
-        var handler = new TransitionVolunteerCommandHandler(repository, new RecordingDomainEventDispatcher());
-
-        var result = await handler.ExecuteAsync(
-            new TransitionVolunteerCommand(EventId: 5, VolunteerId: 21, VolunteerTransition.Confirm, CommunityId: 5));
-
-        Assert.True(result.IsFailure);
-        var error = Assert.IsType<NotFoundError>(result.Error);
-        Assert.Equal("EventNotFound", error.Code);
-        Assert.Equal(0, repository.UpdateCalls);
-        Assert.Equal(0, repository.UnitOfWork.SaveCalls);
-    }
-
     private static Guest AddGuest(Event eventAggregate, int guestId)
     {
         var result = eventAggregate.AddGuest("Ada", null, 2, 4);
         Assert.True(result.IsSuccess);
         result.Value.SetAssignedId(new GuestId(guestId));
-        return result.Value;
-    }
-
-    private static Volunteer AddVolunteer(Event eventAggregate, int volunteerId)
-    {
-        var result = eventAggregate.AddVolunteer(42, VolunteerRole.Cook, 4.5m, null, 4);
-        Assert.True(result.IsSuccess);
-        result.Value.SetAssignedId(new VolunteerId(volunteerId));
         return result.Value;
     }
 

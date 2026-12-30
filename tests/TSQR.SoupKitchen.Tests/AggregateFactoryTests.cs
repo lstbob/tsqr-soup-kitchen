@@ -2,6 +2,7 @@ using TSQR.Common.Errors;
 using TSQR.Common.Results;
 using TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
+using TSQR.SoupKitchen.Domain.Aggregates.VolunteerShiftAggregate;
 
 namespace TSQR.SoupKitchen.Tests;
 
@@ -109,7 +110,7 @@ public class AggregateFactoryTests
     [Fact]
     public void VolunteerCreate_ValidInput_ReturnsPendingVolunteer()
     {
-        var result = Volunteer.Create(1, 42, VolunteerRole.Cook, 4.5m, "Arrive early", 4);
+        var result = VolunteerShift.Create(1, 42, VolunteerRole.Cook, 4.5m, "Arrive early", 4);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(VolunteerStatus.Pending, result.Value.Status);
@@ -118,7 +119,7 @@ public class AggregateFactoryTests
     [Fact]
     public void VolunteerCreate_NegativeHours_ReturnsValidationError()
     {
-        var result = Volunteer.Create(1, 42, VolunteerRole.Cook, -1m, null, 4);
+        var result = VolunteerShift.Create(1, 42, VolunteerRole.Cook, -1m, null, 4);
 
         AssertValidationError(result, "hoursScheduled");
     }
@@ -126,7 +127,7 @@ public class AggregateFactoryTests
     [Fact]
     public void VolunteerCreate_ZeroMemberId_ReturnsValidationError()
     {
-        var result = Volunteer.Create(1, 0, VolunteerRole.Cook, 1m, null, 4);
+        var result = VolunteerShift.Create(1, 0, VolunteerRole.Cook, 1m, null, 4);
 
         AssertValidationError(result, "memberId");
     }
