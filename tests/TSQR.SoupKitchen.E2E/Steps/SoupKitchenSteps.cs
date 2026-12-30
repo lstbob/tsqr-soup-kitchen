@@ -51,15 +51,39 @@ public sealed class SoupKitchenSteps(ScenarioState state, SoupKitchenState kitch
             }));
 
     [When("I register member {int} as a volunteer cook at the event")]
-    public Task WhenIRegisterAVolunteer(int memberId) =>
-        api.WhenIPost(
-            Volunteers,
-            JsonSerializer.Serialize(new
-            {
-                eventId = RequiredEventIdNumber(),
-                memberId,
-                role = 1,
-            }));
+    public Task WhenIRegisterAVolunteer(int memberId) => RegisterVolunteer(RequiredEventIdNumber(), memberId);
+
+    [Given("member {int} is signed up as a volunteer cook at the event")]
+    public async Task GivenMemberIsSignedUpAsAVolunteer(int memberId)
+    {
+        await RegisterVolunteer(RequiredEventIdNumber(), memberId);
+        Assert.True(kitchen.VolunteerId is not null,
+            $"The volunteer was not signed up. Status {(int)state.Response!.StatusCode}: {state.Body}");
+    }
+
+    [When("I register member {int} as a volunteer cook at an event that does not exist")]
+    public Task WhenIRegisterAVolunteerAtAMissingEvent(int memberId) => RegisterVolunteer(MissingId, memberId);
+
+    [Given("I confirm the volunteer sign-up")]
+    [When("I confirm the volunteer sign-up")]
+    public Task WhenIConfirmTheVolunteerSignUp() =>
+        TransitionVolunteer(RequiredVolunteerId(), "confirm", RequiredEventIdNumber());
+
+    [Given("I cancel the volunteer sign-up")]
+    [When("I cancel the volunteer sign-up")]
+    public Task WhenICancelTheVolunteerSignUp() =>
+        TransitionVolunteer(RequiredVolunteerId(), "cancel", RequiredEventIdNumber());
+
+    [When("I confirm a volunteer sign-up that does not exist at the event")]
+    public Task WhenIConfirmAMissingVolunteerSignUp() =>
+        TransitionVolunteer(MissingId.ToString(CultureInfo.InvariantCulture), "confirm", RequiredEventIdNumber());
+
+    [When("I cancel the volunteer sign-up at an event that does not exist")]
+    public Task WhenICancelTheVolunteerSignUpAtAMissingEvent() =>
+        TransitionVolunteer(RequiredVolunteerId(), "cancel", MissingId);
+
+    [When("I list the volunteers of the event")]
+    public Task WhenIListTheVolunteers() => api.WhenIGet($"{Volunteers}?eventId={RequiredEventId()}&pageSize=100");
 
     private const int MissingId = 999_999_999;
 
@@ -148,6 +172,26 @@ public sealed class SoupKitchenSteps(ScenarioState state, SoupKitchenState kitch
             kitchen.DonationId = IdText(json.RootElement.GetProperty("id"));
         }
     }
+
+    private async Task RegisterVolunteer(int eventId, int memberId)
+    {
+        await api.WhenIPost(
+            Volunteers,
+            JsonSerializer.Serialize(new { eventId, memberId, role = 1 }));
+
+        kitchen.VolunteerId = null;
+        if ((int)state.Response!.StatusCode == 200)
+        {
+            using var json = JsonDocument.Parse(state.Body!);
+            kitchen.VolunteerId = IdText(json.RootElement.GetProperty("id"));
+        }
+    }
+
+    private Task TransitionVolunteer(string volunteerId, string transition, int eventId) =>
+        api.WhenIPost($"{Volunteers}/{volunteerId}/{transition}", JsonSerializer.Serialize(new { eventId }));
+
+    private string RequiredVolunteerId() =>
+        kitchen.VolunteerId ?? throw new InvalidOperationException("No volunteer was signed up in this scenario.");
 
     private Task CorrectQuantity(string donationId, int quantity) =>
         api.WhenIPost(

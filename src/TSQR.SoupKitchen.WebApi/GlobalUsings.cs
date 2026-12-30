@@ -8,3 +8,4 @@ global using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 global using EventId = TSQR.SoupKitchen.Domain.Aggregates.EventAggregate.EventId;
 global using Event = TSQR.SoupKitchen.Domain.Aggregates.EventAggregate.Event;
 global using TSQR.SoupKitchen.Domain.Aggregates.DonationAggregate;
+global using TSQR.SoupKitchen.Domain.Aggregates.VolunteerShiftAggregate;

@@ -1,4 +1,4 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
+namespace TSQR.SoupKitchen.Domain.Aggregates.VolunteerShiftAggregate;
 
 public enum VolunteerStatus
 {

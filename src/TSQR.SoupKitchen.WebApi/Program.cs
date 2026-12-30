@@ -46,13 +46,14 @@ builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 // Register mappings
 builder.Services.AddSingleton<ISqlEntityMapping<Event>, EventMapping>();
 builder.Services.AddSingleton<ISqlEntityMapping<Meal>, MealMapping>();
-builder.Services.AddSingleton<ISqlEntityMapping<Volunteer>, VolunteerMapping>();
+builder.Services.AddSingleton<ISqlEntityMapping<VolunteerShift>, VolunteerMapping>();
 builder.Services.AddSingleton<ISqlEntityMapping<Donation>, DonationMapping>();
 builder.Services.AddSingleton<ISqlEntityMapping<Guest>, GuestMapping>();
 
 // Register repositories
 builder.Services.AddScoped<IRepository<Event, EventId>, EventRepository>();
 builder.Services.AddScoped<IRepository<Donation, DonationId>, DonationRepository>();
+builder.Services.AddScoped<IVolunteerShiftRepository, VolunteerShiftRepository>();
 builder.Services.AddScoped<IEventLookup, EventLookup>();
 
 builder.Services.AddScoped<IDashboardQueries, DashboardQueries>();

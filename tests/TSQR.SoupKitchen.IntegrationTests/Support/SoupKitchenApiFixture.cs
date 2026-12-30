@@ -23,6 +23,8 @@ public sealed class SoupKitchenApiFixture : IAsyncLifetime
 
     public DonationLoadGate DonationGate { get; } = new();
 
+    public DonationLoadGate VolunteerGate { get; } = new();
+
     public string ConnectionString { get; private set; } = string.Empty;
 
     public static int NextCommunityId() => Interlocked.Increment(ref communityCounter);
@@ -54,7 +56,7 @@ public sealed class SoupKitchenApiFixture : IAsyncLifetime
         Environment.SetEnvironmentVariable(ConnectionVariable, connectionString);
         Environment.SetEnvironmentVariable(PublicKeyVariable, TestTokens.PublicKeyBase64);
 
-        factory = new SoupKitchenApiFactory(connectionString, Bump, DonationGate);
+        factory = new SoupKitchenApiFactory(connectionString, Bump, DonationGate, VolunteerGate);
     }
 
     public HttpClient CreateClient(int? communityId, string[]? permissions = null, string? audience = null)

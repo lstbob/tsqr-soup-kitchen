@@ -13,11 +13,9 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
 
     private readonly List<Meal> _meals = [];
     private readonly List<Guest> _guests = [];
-    private readonly List<Volunteer> _volunteers = [];
 
     public IReadOnlyList<Meal> Meals => _meals;
     public IReadOnlyList<Guest> Guests => _guests;
-    public IReadOnlyList<Volunteer> Volunteers => _volunteers;
 
     private Event() : base(default!)
     {
@@ -216,31 +214,6 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
             .Where(g => g.Status != GuestStatus.Cancelled)
             .Sum(g => g.GuestCount);
 
-    public Result<Volunteer> AddVolunteer(
-        int memberId,
-        VolunteerRole role,
-        decimal? hoursScheduled,
-        string? notes,
-        int communityId)
-    {
-        if (Id.Value <= 0)
-            return new ValidationError(nameof(Id), "Event must be persisted before adding volunteers.");
-
-        if (communityId != CommunityId)
-            return new ValidationError(nameof(communityId), "Volunteer community must match the event community.");
-
-        if (_volunteers.Any(v => v.MemberId == memberId && v.Status != VolunteerStatus.Cancelled))
-            return new ValidationError(nameof(memberId), "Member is already signed up for this event.");
-
-        var result = Volunteer.Create(Id.Value, memberId, role, hoursScheduled, notes, communityId);
-        if (result.IsFailure)
-            return result.Error;
-
-        _volunteers.Add(result.Value);
-        AddDomainEvent(new VolunteerSignedUpDomainEvent(Id, memberId, role, communityId));
-        return result.Value;
-    }
-
     internal void MarkCreated()
     {
         AddDomainEvent(new EventCreatedDomainEvent(Id, Name, CommunityId));
@@ -256,11 +229,5 @@ public sealed class Event : Entity<EventId>, IAggregateRoot
     {
         _guests.Clear();
         _guests.AddRange(guests);
-    }
-
-    internal void LoadVolunteers(IEnumerable<Volunteer> volunteers)
-    {
-        _volunteers.Clear();
-        _volunteers.AddRange(volunteers);
     }
 }

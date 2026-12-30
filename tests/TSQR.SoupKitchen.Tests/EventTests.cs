@@ -264,39 +264,17 @@ public class EventTests
         var meal = soupKitchenEvent.AddMeal(
             "Soup", "Warm soup", MealCategory.Soup, 20, 5, 1);
         var guest = soupKitchenEvent.AddGuest("Ada", "ada@example.com", 2, 1);
-        var volunteer = soupKitchenEvent.AddVolunteer(
-            42, VolunteerRole.Cook, 4.5m, "Arrive early", 1);
 
         Assert.True(meal.IsSuccess);
         Assert.True(guest.IsSuccess);
-        Assert.True(volunteer.IsSuccess);
         Assert.Single(soupKitchenEvent.Meals);
         Assert.Single(soupKitchenEvent.Guests);
-        Assert.Single(soupKitchenEvent.Volunteers);
         Assert.Equal(10, meal.Value.EventId);
         Assert.Equal(10, guest.Value.EventId);
-        Assert.Equal(10, volunteer.Value.EventId);
         Assert.Collection(
             soupKitchenEvent.DomainEvents,
             domainEvent => Assert.IsType<MealAddedDomainEvent>(domainEvent),
-            domainEvent => Assert.IsType<GuestRegisteredDomainEvent>(domainEvent),
-            domainEvent => Assert.IsType<VolunteerSignedUpDomainEvent>(domainEvent));
-    }
-
-    [Fact]
-    public void AddVolunteer_DuplicateActiveMember_ReturnsValidationError()
-    {
-        var soupKitchenEvent = NewEvent();
-        soupKitchenEvent.SetAssignedId(new EventId(10));
-        var first = soupKitchenEvent.AddVolunteer(42, VolunteerRole.Cook, 4.5m, null, 1);
-        Assert.True(first.IsSuccess);
-
-        var duplicate = soupKitchenEvent.AddVolunteer(42, VolunteerRole.Server, 2m, null, 1);
-
-        Assert.True(duplicate.IsFailure);
-        var error = Assert.IsType<ValidationError>(duplicate.Error);
-        Assert.Equal("memberId", error.Code);
-        Assert.Single(soupKitchenEvent.Volunteers);
+            domainEvent => Assert.IsType<GuestRegisteredDomainEvent>(domainEvent));
     }
 
     [Fact]
@@ -439,6 +417,46 @@ public class EventTests
         || type == typeof(DonationId)
         || (type.HasElementType && RefersToDonation(type.GetElementType()!))
         || (type.IsGenericType && type.GetGenericArguments().Any(RefersToDonation));
+
+    [Fact]
+    public void Event_HasNoMemberReferringToVolunteerOrVolunteerShift()
+    {
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic
+            | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var offending = new List<string>();
+
+        foreach (var member in typeof(Event).GetMembers(all))
+        {
+            if (member.Name.Contains("Volunteer", StringComparison.OrdinalIgnoreCase))
+                offending.Add(member.Name);
+
+            var types = new List<Type>();
+            switch (member)
+            {
+                case FieldInfo field:
+                    types.Add(field.FieldType);
+                    break;
+                case PropertyInfo property:
+                    types.Add(property.PropertyType);
+                    break;
+                case MethodBase method:
+                    types.AddRange(method.GetParameters().Select(p => p.ParameterType));
+                    if (method is MethodInfo info)
+                        types.Add(info.ReturnType);
+                    break;
+            }
+
+            if (types.Any(RefersToVolunteer))
+                offending.Add(member.Name);
+        }
+
+        Assert.Empty(offending);
+    }
+
+    private static bool RefersToVolunteer(Type type) =>
+        type.Name.Contains("Volunteer", StringComparison.Ordinal)
+        || (type.HasElementType && RefersToVolunteer(type.GetElementType()!))
+        || (type.IsGenericType && type.GetGenericArguments().Any(RefersToVolunteer));
 
     [Fact]
     public void RegisterGuest_WhenCapacityWouldBeExceeded_IsRejected()
