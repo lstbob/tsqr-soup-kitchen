@@ -17,9 +17,3 @@ public sealed record GuestRegisteredDomainEvent(
     string Name,
     int GuestCount,
     int CommunityId) : DomainEvent;
-
-public sealed record VolunteerSignedUpDomainEvent(
-    EventId EventId,
-    int MemberId,
-    VolunteerRole Role,
-    int CommunityId) : DomainEvent;

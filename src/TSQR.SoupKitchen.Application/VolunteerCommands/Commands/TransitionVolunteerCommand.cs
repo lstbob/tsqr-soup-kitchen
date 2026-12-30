@@ -13,17 +13,19 @@ public record TransitionVolunteerCommand(
     int CommunityId);
 
 public sealed class TransitionVolunteerCommandHandler(
-    IRepository<Event, EventId> events,
+    IEventLookup events,
+    IVolunteerShiftRepository shifts,
     IDomainEventDispatcher dispatcher) : IInteractor<TransitionVolunteerCommand, Result>
 {
     public async Task<Result> ExecuteAsync(TransitionVolunteerCommand request, CancellationToken ct = default)
     {
-        var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
-        if (@event is null || @event.CommunityId != request.CommunityId)
+        if (!await events.ExistsInCommunityAsync(new EventId(request.EventId), request.CommunityId, ct))
             return new NotFoundError("EventNotFound", "Event not found.");
 
-        var volunteer = @event.Volunteers.FirstOrDefault(v => v.Id.Value == request.VolunteerId);
-        if (volunteer is null)
+        var volunteer = await shifts.GetByIdAsync(new VolunteerId(request.VolunteerId), ct);
+        if (volunteer is null
+            || volunteer.CommunityId != request.CommunityId
+            || volunteer.EventId != request.EventId)
             return new NotFoundError("VolunteerNotFound", "Volunteer not found.");
 
         var transitionResult = request.Transition switch
@@ -35,9 +37,9 @@ public sealed class TransitionVolunteerCommandHandler(
         if (transitionResult.IsFailure)
             return transitionResult;
 
-        events.Update(@event);
-        await events.UnitOfWork.SaveChangesAsync(ct);
-        await DomainEventDispatch.DispatchPostCommitAsync(@event, dispatcher, ct);
+        shifts.Update(volunteer);
+        await shifts.UnitOfWork.SaveChangesAsync(ct);
+        await DomainEventDispatch.DispatchPostCommitAsync(volunteer, dispatcher, ct);
         return Result.Success();
     }
 }

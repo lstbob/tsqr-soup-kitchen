@@ -1,6 +1,6 @@
 namespace TSQR.SoupKitchen.Infrastructure.Dapper.Mappings;
 
-public sealed class VolunteerMapping : ISqlEntityMapping<Volunteer>
+public sealed class VolunteerMapping : ISqlEntityMapping<VolunteerShift>
 {
     public string TableName => "Volunteers";
 
@@ -33,9 +33,9 @@ public sealed class VolunteerMapping : ISqlEntityMapping<Volunteer>
              AND DeletedAt IS NULL
              AND xmin::text::bigint = @RowVersion";
 
-    public async Task<Volunteer?> GetByIdAsync(ISqlConnection db, int id)
+    public async Task<VolunteerShift?> GetByIdAsync(ISqlConnection db, int id)
     {
-        var entity = await db.QuerySingleOrDefaultAsync<Volunteer>(GetByIdSql, new { Id = id });
+        var entity = await db.QuerySingleOrDefaultAsync<VolunteerShift>(GetByIdSql, new { Id = id });
         entity?.SetAssignedId(new VolunteerId(id));
         return entity;
     }
@@ -45,7 +45,7 @@ public sealed class VolunteerMapping : ISqlEntityMapping<Volunteer>
             $"SELECT xmin::text::bigint FROM {TableName} WHERE Id = @Id",
             new { Id = id });
 
-    public object ToInsertParameters(Volunteer entity) => new
+    public object ToInsertParameters(VolunteerShift entity) => new
     {
         entity.EventId,
         entity.MemberId,
@@ -56,7 +56,7 @@ public sealed class VolunteerMapping : ISqlEntityMapping<Volunteer>
         entity.CommunityId
     };
 
-    public object ToUpdateParameters(Volunteer entity) => new
+    public object ToUpdateParameters(VolunteerShift entity) => new
     {
         Id = entity.Id.Value,
         Role = (int)entity.Role,
@@ -67,7 +67,7 @@ public sealed class VolunteerMapping : ISqlEntityMapping<Volunteer>
         entity.RowVersion
     };
 
-    public object ToDeleteParameters(Volunteer entity, string? deletedBy) => new
+    public object ToDeleteParameters(VolunteerShift entity, string? deletedBy) => new
     {
         Id = entity.Id.Value,
         entity.RowVersion,

@@ -4,8 +4,7 @@ public sealed class EventRepository(
     ISqlUnitOfWork uow,
     ISqlEntityMapping<Event> eventMapping,
     ISqlEntityMapping<Meal> mealMapping,
-    ISqlEntityMapping<Guest> guestMapping,
-    ISqlEntityMapping<Volunteer> volunteerMapping)
+    ISqlEntityMapping<Guest> guestMapping)
     : IRepository<Event, EventId>
 {
     public IUnitOfWork UnitOfWork => uow;
@@ -40,20 +39,8 @@ public sealed class EventRepository(
                 guests.Add(guest);
         }
 
-        var volunteers = new List<Volunteer>();
-        var volunteerIds = await uow.Connection.QueryAsync<int>(
-            "SELECT Id FROM Volunteers WHERE EventId = @EventId AND CommunityId = @CommunityId AND DeletedAt IS NULL",
-            new { EventId = id.Value, CommunityId = communityId });
-        foreach (var volunteerId in volunteerIds)
-        {
-            var volunteer = await volunteerMapping.GetByIdAsync(uow.Connection, volunteerId);
-            if (volunteer is not null)
-                volunteers.Add(volunteer);
-        }
-
         @event.LoadMeals(meals);
         @event.LoadGuests(guests);
-        @event.LoadVolunteers(volunteers);
 
         return @event;
     }
@@ -118,9 +105,6 @@ public sealed class EventRepository(
 
         foreach (var guest in entity.Guests)
             PersistChild<Guest, GuestId>(guest, guestMapping);
-
-        foreach (var volunteer in entity.Volunteers)
-            PersistChild<Volunteer, VolunteerId>(volunteer, volunteerMapping);
     }
 
     private void PersistChild<TEntity, TId>(

@@ -61,13 +61,26 @@ public sealed class EventRepositoryConcurrencyTests
         Assert.Contains("WHERE EventId = @EventId", statement);
     }
 
+    [Fact]
+    public void Delete_SoftDeletesVolunteersOfEvent()
+    {
+        var connection = new FakeSqlConnection();
+        var repository = NewRepository(connection);
+
+        repository.Delete(NewEvent());
+
+        var statement = Assert.Single(
+            connection.ExecutedSql,
+            sql => sql.Contains("UPDATE Volunteers SET DeletedAt = NOW()", StringComparison.Ordinal));
+        Assert.Contains("WHERE EventId = @EventId", statement);
+    }
+
     private static EventRepository NewRepository(ISqlConnection connection) =>
         new(
             new FakeSqlUnitOfWork(connection),
             new EventMapping(),
             new MealMapping(),
-            new GuestMapping(),
-            new VolunteerMapping());
+            new GuestMapping());
 
     private static Event NewEvent()
     {

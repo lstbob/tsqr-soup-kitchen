@@ -1,6 +1,8 @@
-namespace TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
+using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 
-public sealed class Volunteer : Entity<VolunteerId>
+namespace TSQR.SoupKitchen.Domain.Aggregates.VolunteerShiftAggregate;
+
+public sealed class VolunteerShift : Entity<VolunteerId>, IAggregateRoot
 {
     public int EventId { get; private set; }
     public int MemberId { get; private set; }
@@ -10,9 +12,9 @@ public sealed class Volunteer : Entity<VolunteerId>
     public string? Notes { get; private set; }
     public int CommunityId { get; private set; }
 
-    private Volunteer() : base(default!) { }
+    private VolunteerShift() : base(default!) { }
 
-    internal Volunteer(int eventId, int memberId, VolunteerRole role, decimal? hoursScheduled, string? notes, int communityId)
+    internal VolunteerShift(int eventId, int memberId, VolunteerRole role, decimal? hoursScheduled, string? notes, int communityId)
         : base(new VolunteerId(0))
     {
         EventId = eventId;
@@ -24,7 +26,7 @@ public sealed class Volunteer : Entity<VolunteerId>
         CommunityId = communityId;
     }
 
-    public static Result<Volunteer> Create(
+    public static Result<VolunteerShift> Create(
         int eventId,
         int memberId,
         VolunteerRole role,
@@ -51,7 +53,9 @@ public sealed class Volunteer : Entity<VolunteerId>
         if (communityResult.IsFailure)
             return communityResult.Error;
 
-        return new Volunteer(eventId, memberId, role, hoursScheduled, notes, communityId);
+        var shift = new VolunteerShift(eventId, memberId, role, hoursScheduled, notes, communityId);
+        shift.AddDomainEvent(new VolunteerSignedUpDomainEvent(new EventId(eventId), memberId, role, communityId));
+        return shift;
     }
 
     public Result Confirm()
