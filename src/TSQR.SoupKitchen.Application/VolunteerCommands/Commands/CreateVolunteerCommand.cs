@@ -9,28 +9,38 @@ public record CreateVolunteerCommand(
     int CommunityId);
 
 public sealed class CreateVolunteerCommandHandler(
-    IRepository<Event, EventId> events,
+    IEventLookup events,
+    IVolunteerShiftRepository shifts,
     IDomainEventDispatcher dispatcher) : IInteractor<CreateVolunteerCommand, Result<VolunteerId>>
 {
+    private static ValidationError AlreadySignedUp() =>
+        new("memberId", "Member is already signed up for this event.");
+
     public async Task<Result<VolunteerId>> ExecuteAsync(CreateVolunteerCommand request, CancellationToken ct = default)
     {
-        var @event = await events.GetByIdAsync(new EventId(request.EventId), ct);
-        if (@event is null || @event.CommunityId != request.CommunityId)
+        var eventId = new EventId(request.EventId);
+        if (!await events.ExistsInCommunityAsync(eventId, request.CommunityId, ct))
             return new NotFoundError("EventNotFound", "Event not found.");
 
-        var addResult = @event.AddVolunteer(
+        if (await shifts.HasActiveSignUpAsync(eventId, request.MemberId, request.CommunityId, ct))
+            return AlreadySignedUp();
+
+        var created = VolunteerShift.Create(
+            request.EventId,
             request.MemberId,
             (VolunteerRole)request.Role,
             request.HoursScheduled,
             request.Notes,
             request.CommunityId);
-        if (addResult.IsFailure)
-            return addResult.Error;
+        if (created.IsFailure)
+            return created.Error;
 
-        var volunteer = addResult.Value;
-        events.Update(@event);
-        await events.UnitOfWork.SaveChangesAsync(ct);
-        await DomainEventDispatch.DispatchPostCommitAsync(@event, dispatcher, ct);
-        return volunteer.Id;
+        var shift = created.Value;
+        if (!await shifts.TryAddAsync(shift, ct))
+            return AlreadySignedUp();
+
+        await shifts.UnitOfWork.SaveChangesAsync(ct);
+        await DomainEventDispatch.DispatchPostCommitAsync(shift, dispatcher, ct);
+        return shift.Id;
     }
 }

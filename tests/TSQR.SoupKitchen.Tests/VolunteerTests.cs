@@ -1,3 +1,4 @@
+using TSQR.Common.DomainKernel;
 using TSQR.Common.Errors;
 using TSQR.SoupKitchen.Domain.Aggregates.EventAggregate;
 using TSQR.SoupKitchen.Domain.Aggregates.VolunteerShiftAggregate;
